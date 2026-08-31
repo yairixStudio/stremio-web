@@ -1,6 +1,6 @@
 declare const usePlayer: (urlParams: UrlParams) => [
     Player,
-    videoParamsChanged: (videoParams: { hash: string | null, size: number | null, filename: string | null, fpsMilli: number | null, durationMs: number | null }) => void,
+    videoParamsChanged: (videoParams: { hash: string | null, size: number | null, filename: string | null, fpsMilli: number | null, durationMs: number | null, embeddedSubtitleSignature: string | null }) => void,
     streamStateChanged: (state: Partial<StreamState>) => void,
     subtitlePreferenceChanged: (preference: SubtitlePreference) => void,
     timeChanged: (time: number, duration: number, device: string) => void,
