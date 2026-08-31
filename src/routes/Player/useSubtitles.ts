@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CONSTANTS, languages, onFileDrop, onShortcut, useToast } from 'stremio/common';
 import {
@@ -195,6 +195,7 @@ const useSubtitles = ({
     const trackSelectionLocked = useRef(false);
     const appliedTrack = useRef<{ id: string, source: SubtitleSource } | null>(null);
     const lastSelectedTrack = useRef<SelectedSubtitleTrack | null>(null);
+    const [readyStream, setReadyStream] = useState<unknown | null>(null);
     const manualDelay = typeof player.streamState?.subtitleDelay === 'number' ?
         player.streamState.subtitleDelay
         :
@@ -203,6 +204,23 @@ const useSubtitles = ({
 
     videoRef.current = video;
     settingsRef.current = settings;
+
+    useEffect(() => {
+        if (video.state.stream !== null &&
+            video.state.loaded === true &&
+            video.state.buffering === false &&
+            video.state.videoParams !== null) {
+            setReadyStream((readyStream) => readyStream === video.state.stream ?
+                readyStream
+                :
+                video.state.stream);
+        }
+    }, [
+        video.state.buffering,
+        video.state.loaded,
+        video.state.stream,
+        video.state.videoParams,
+    ]);
 
     const streamSubtitles = useMemo(() => {
         return withFallbackLabels(player.selected?.stream.subtitles);
@@ -231,6 +249,10 @@ const useSubtitles = ({
         && addons.some((addon) => {
             return addon.manifest.id === OPEN_SUBTITLES_ADDON_ID && addon.flags.official;
         });
+    const autoSyncReady = player.supporterSubtitles?.ready === true
+        && readyStream === video.state.stream
+        && video.state.loaded === true
+        && video.state.videoParams !== null;
     const showLiveSync = hasPremium
         && typeof video.state.selectedExtraSubtitlesTrackId === 'string'
         && video.state.extraSubtitlesPreview.length > 0;
@@ -668,6 +690,7 @@ const useSubtitles = ({
         onOpenLiveSync: openLiveSync,
         autoSync: canSync ?
             {
+                ready: autoSyncReady,
                 status,
                 onSync: syncSubtitles,
             }
@@ -675,6 +698,7 @@ const useSubtitles = ({
             null,
     }), [
         canSync,
+        autoSyncReady,
         changeEffectiveDelay,
         changeOffset,
         changeSize,

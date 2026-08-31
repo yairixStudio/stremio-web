@@ -27,6 +27,9 @@ export type SelectedSubtitleTrack = {
 
 type VideoSubtitleState = {
     stream: unknown | null,
+    loaded: boolean | null,
+    buffering: boolean | null,
+    videoParams: unknown | null,
     time: number | null,
     subtitlesTracks: SubtitleTrack[],
     selectedSubtitlesTrackId: string | null,
@@ -81,6 +84,7 @@ export type UseSubtitlesArgs = {
 export type SyncStatus = 'idle' | 'loading' | 'ready' | 'no_evidence' | 'error';
 
 export type AutoSyncMenuProps = {
+    ready: boolean,
     status: SyncStatus,
     onSync: () => void,
 };
