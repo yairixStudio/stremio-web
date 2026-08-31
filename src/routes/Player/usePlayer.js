@@ -99,6 +99,14 @@ const usePlayer = (urlParams) => {
             }
         }, 'player');
     }, []);
+    const syncSubtitles = React.useCallback(() => {
+        core.transport.dispatch({
+            action: 'Player',
+            args: {
+                action: 'SupporterSubtitlesAutoSync',
+            }
+        }, 'player');
+    }, []);
     const timeChanged = React.useCallback((time, duration, device) => {
         if (typeof time === 'number' && typeof duration === 'number' && typeof device === 'string') {
             core.transport.dispatch({
@@ -182,7 +190,7 @@ const usePlayer = (urlParams) => {
         }, 'player');
     }, []);
 
-    return [player, videoParamsChanged, streamStateChanged, subtitlePreferenceChanged, timeChanged, seek, pausedChanged, ended, nextVideo];
+    return [player, videoParamsChanged, streamStateChanged, subtitlePreferenceChanged, timeChanged, seek, pausedChanged, ended, nextVideo, syncSubtitles];
 };
 
 module.exports = usePlayer;
