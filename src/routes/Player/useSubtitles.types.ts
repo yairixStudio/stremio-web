@@ -72,7 +72,7 @@ export type UseSubtitlesArgs = {
     hasPremium: boolean,
     streamStateChanged: (state: Partial<StreamState>) => void,
     subtitlePreferenceChanged: (preference: SubtitlePreference) => void,
-    syncSubtitles: (subtitlesLanguage?: string) => void,
+    syncSubtitles: () => void,
     menusOpen: boolean,
     closeMenus: () => void,
     closeSubtitlesMenu: () => void,
