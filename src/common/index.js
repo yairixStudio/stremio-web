@@ -1,11 +1,11 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
-const { FileDropProvider, useFileDrop, onFileDrop } = require('./FileDrop');
+const { FileDropProvider, useFileDrop, useFileDropListener } = require('./FileDrop');
 const { FullscreenProvider, useFullscreen } = require('./Fullscreen');
 const { PlatformProvider, usePlatform } = require('./Platform');
 const { ToastProvider, useToast } = require('./Toast');
 const { TooltipProvider, Tooltip } = require('./Tooltips');
-const { ShortcutsProvider, useShortcuts, onShortcut, getKeyboardShortcutKey, getKeyboardShortcutKeys } = require('./Shortcuts');
+const { ShortcutsProvider, useShortcuts, useShortcut, getKeyboardShortcutKey, getKeyboardShortcutKeys } = require('./Shortcuts');
 const { DiscordProvider, useDiscord, EMPTY_DISCORD_TIMESTAMPS, getPlaybackDiscordActivity } = require('./Discord');
 const CONSTANTS = require('./CONSTANTS');
 const { withCoreSuspender, useCoreSuspender } = require('./CoreSuspender');
@@ -32,20 +32,22 @@ const useTorrent = require('./useTorrent');
 const useTranslate = require('./useTranslate');
 const { default: useSupporters } = require('./useSupporters');
 const { default: useOrientation } = require('./useOrientation');
+const { default: useMediaQuery } = require('./useMediaQuery');
 const { default: useLanguageSorting } = require('./useLanguageSorting');
 const { useAvatar, getAvatarUrl, useCurrentProfileAvatar } = require('./useAvatar');
 const { useProfiles } = require('./useProfiles');
+const { default: useProfileLock } = require('./useProfileLock');
 
 module.exports = {
     FileDropProvider,
     useFileDrop,
-    onFileDrop,
+    useFileDropListener,
     FullscreenProvider,
     PlatformProvider,
     usePlatform,
     ShortcutsProvider,
     useShortcuts,
-    onShortcut,
+    useShortcut,
     getKeyboardShortcutKey,
     getKeyboardShortcutKeys,
     ToastProvider,
@@ -83,8 +85,10 @@ module.exports = {
     useTranslate,
     useSupporters,
     useOrientation,
+    useMediaQuery,
     useLanguageSorting,
     useProfiles,
+    useProfileLock,
     useAvatar,
     getAvatarUrl,
     useCurrentProfileAvatar,

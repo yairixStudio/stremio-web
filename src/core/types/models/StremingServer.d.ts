@@ -27,6 +27,16 @@ type StreamingServerSettings = {
     transcodeProfile: string | null,
 };
 
+type StreamingServerSettingsOption = {
+    id: string,
+    label: string,
+    supportsDirectory?: boolean,
+    selections?: {
+        name: string,
+        val: string | number | null,
+    }[],
+};
+
 type SFile = {
     name: string,
     path: string,
@@ -87,9 +97,9 @@ type Statistics = {
     unique: number,
     connectionTries: number,
     peerSearchRunning: boolean,
-    streamLen: number,
-    streamName: string,
-    streamProgress: number,
+    streamLen: number | null,
+    streamName: string | null,
+    streamProgress: number | null,
     swarmConnections: number,
     swarmPaused: boolean,
     swarmSize: number,
@@ -128,7 +138,7 @@ type Selected = {
     transportUrl: string,
     statistics: {
         infoHash: string,
-        fileIdx: number,
+        fileIdx: number | null,
     } | null
 };
 
@@ -138,10 +148,19 @@ type StreamingServer = {
     selected: Selected | null,
     ipcKey: string | null,
     settings: Loadable<StreamingServerSettings> | null,
+    settingsOptions: StreamingServerSettingsOption[],
+    cacheRootUpdate: { type: 'Loading' } | { type: 'Ready', content: string } | {
+        type: 'Err', content: { code: number, message: string }
+    } | null,
     torrent: [string, Loadable<Torrent>] | null,
     statistics: Loadable<Statistics> | null,
     playbackDevices: Loadable<PlaybackDevice[]> | null,
     downloads: Loadable<DownloadInfo[]> | null,
+    casting: {
+        id: number,
+        device: string,
+        status: { type: 'Starting' | 'Playing' | 'Stopping' } | { type: 'Err', content: CoreEventError },
+    } | null,
     networkInfo: Loadable<NetworkInfo> | null,
     deviceInfo: Loadable<DeviceInfo> | null,
 };

@@ -26,6 +26,7 @@ type Settings = {
     videoMode: string | null,
     escExitFullscreen: boolean,
     interfaceLanguage: string,
+    interfaceScale: number,
     quitOnClose: boolean,
     hideSpoilers: boolean,
     gamepadSupport: boolean,
@@ -50,6 +51,8 @@ type Settings = {
     assSubtitlesStyling: boolean,
     surroundSound: boolean,
     pauseOnMinimize: boolean,
+    profileLockTimeout: number | null,
+    profileLockLastActivity: string | null,
     supportersWelcomeDismissed: string | null,
     appearance: AppearanceSettings,
 };

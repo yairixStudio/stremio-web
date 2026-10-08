@@ -23,13 +23,13 @@ const useMediaSession = (
     // Playback state
     useEffect(() => {
         if (navigator.mediaSession) {
-            const playbackState = videoState.paused === null ? 'none' : videoState.paused ? 'paused' : 'playing';
+            const playbackState = !videoState.loaded || typeof videoState.paused !== 'boolean' ? 'none' : videoState.paused ? 'paused' : 'playing';
             navigator.mediaSession.playbackState = playbackState;
         }
 
         if (shell.active) {
             shell.send('media.status', {
-                paused: !!videoState.paused,
+                paused: !videoState.loaded || !!videoState.paused,
             });
         }
 
@@ -38,7 +38,18 @@ const useMediaSession = (
                 navigator.mediaSession.playbackState = 'none';
             }
         };
-    }, [videoState.paused]);
+    }, [videoState.paused, videoState.loaded]);
+
+    const { active: shellActive, send: shellSend } = shell;
+    useEffect(() => {
+        return () => {
+            if (shellActive) {
+                shellSend('media.status', {
+                    paused: true,
+                });
+            }
+        };
+    }, [shellActive, shellSend]);
 
     // Metadata
     useEffect(() => {
@@ -76,16 +87,21 @@ const useMediaSession = (
 
     // Callbacks
     useEffect(() => {
-        if (navigator.mediaSession) {
-            navigator.mediaSession.setActionHandler('play', onPlayRequested);
-            navigator.mediaSession.setActionHandler('pause', onPauseRequested);
-        }
+        const mediaSession = navigator.mediaSession;
+        if (!mediaSession) return;
 
-        const nexVideoCallback = player.nextVideo ? onNextVideoRequested : null;
-        if (navigator.mediaSession && nexVideoCallback) {
-            navigator.mediaSession.setActionHandler('nexttrack', nexVideoCallback);
-        }
+        mediaSession.setActionHandler('play', onPlayRequested);
+        mediaSession.setActionHandler('pause', onPauseRequested);
+        mediaSession.setActionHandler('nexttrack', player.nextVideo ? onNextVideoRequested : null);
 
+        return () => {
+            mediaSession.setActionHandler('play', null);
+            mediaSession.setActionHandler('pause', null);
+            mediaSession.setActionHandler('nexttrack', null);
+        };
+    }, [player.nextVideo, onPlayRequested, onPauseRequested, onNextVideoRequested]);
+
+    useEffect(() => {
         const onMediaStatus = ({ paused }: MediaStatus) => {
             paused ? onPauseRequested() : onPlayRequested();
         };
@@ -93,12 +109,9 @@ const useMediaSession = (
         shell.on('media.status', onMediaStatus);
 
         return () => {
-            navigator.mediaSession.setActionHandler('play', null);
-            navigator.mediaSession.setActionHandler('pause', null);
-            navigator.mediaSession.setActionHandler('nexttrack', null);
             shell.off('media.status', onMediaStatus);
         };
-    }, [player.nextVideo, onPlayRequested, onPauseRequested, onNextVideoRequested]);
+    }, [shell, onPlayRequested, onPauseRequested]);
 };
 
 export default useMediaSession;

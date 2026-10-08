@@ -1,6 +1,6 @@
 import React, { forwardRef, useCallback } from 'react';
 import { usePlatform } from 'stremio/common';
-import { Button, MultiselectMenu, Toggle } from 'stremio/components';
+import { Button, Scale, MultiselectMenu, Toggle } from 'stremio/components';
 import { useProfiles } from 'stremio/common/useProfiles';
 import { Section, Option, Category } from '../components';
 import useInterfaceOptions from './useInterfaceOptions';
@@ -24,11 +24,21 @@ const Interface = forwardRef<HTMLDivElement, Props>(({ profile, ctx }: Props, re
 
     const {
         interfaceLanguageSelect,
+        interfaceSize,
         quitOnCloseToggle,
         escExitFullscreenToggle,
         hideSpoilersToggle,
         gamepadSupportToggle,
+        profileLockTimeoutSelect,
     } = useInterfaceOptions(profile);
+
+    const profileLockAvailable =
+        profile.hasPremium === true &&
+        currentProfile?.isMaster === true &&
+        (
+            (userProfiles?.length ?? 0) > 1 ||
+            currentProfile?.hasPin === true
+        );
 
     const onOpenCinemetaConfig = useCallback(() => {
         if (!profile.auth) return;
@@ -65,6 +75,9 @@ const Interface = forwardRef<HTMLDivElement, Props>(({ profile, ctx }: Props, re
                     {...interfaceLanguageSelect}
                 />
             </Option>
+            <Option label={'SETTINGS_UI_ZOOM'}>
+                <Scale {...interfaceSize} />
+            </Option>
             {
                 shell.active &&
                     <Option label={'SETTINGS_QUIT_ON_CLOSE'}>
@@ -95,6 +108,16 @@ const Interface = forwardRef<HTMLDivElement, Props>(({ profile, ctx }: Props, re
                     {...gamepadSupportToggle}
                 />
             </Option>
+            {
+                profileLockAvailable ?
+                    <Option label={'SETTINGS_PROFILE_LOCK_TIMEOUT'} supporters>
+                        <MultiselectMenu
+                            className={'multiselect'}
+                            {...profileLockTimeoutSelect}
+                        />
+                    </Option>
+                    : null
+            }
             {
                 profile.hasPremium && currentProfile?.canManageAddons ?
                     <Option label={'SETTINGS_CINEMETA_CONFIG'} supporters>

@@ -3,10 +3,6 @@
 @import (reference) '~stremio/common/screen-sizes.less';
 
 .settings-container {
-    height: calc(100% - var(--safe-area-inset-bottom));
-    width: 100%;
-    background-color: transparent;
-
     .settings-content {
         height: 100%;
         width: 100%;
@@ -29,6 +25,7 @@
 
             .sections-container {
                 padding: 0 1.5rem;
+                padding-bottom: var(--floating-nav-clearance, 0rem);
             }
         }
     }
