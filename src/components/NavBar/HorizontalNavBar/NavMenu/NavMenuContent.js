@@ -8,6 +8,7 @@ const { default: Icon } = require('@stremio/stremio-icons/react');
 const { Button } = require('stremio/components');
 const { default: Avatar } = require('stremio/components/Avatar');
 const { default: SupporterBadge } = require('stremio/components/SupporterBadge');
+const { default: useInstallPrompt } = require('stremio/common/useInstallPrompt');
 const { withCoreSuspender } = require('stremio/common/CoreSuspender');
 const useStreamingServer = require('stremio/common/useStreamingServer');
 const { default: useAccountMenu } = require('stremio/common/useAccountMenu');
@@ -15,8 +16,9 @@ const styles = require('./styles.less');
 
 const NavMenuContent = ({ onClick, onClose }) => {
     const { t } = useTranslation();
-    const { profile, avatarUrl, profileName, showAddons, canManageProfiles, handleAuth, playClipboard } = useAccountMenu(onClose);
+    const { profile, avatarUrl, profileName, showAddons, profilesAvailable, handleAuth, playClipboard } = useAccountMenu(onClose);
     const streamingServer = useStreamingServer();
+    const install = useInstallPrompt();
     const streamingServerWarningDismissed = React.useMemo(() => {
         return streamingServer.settings !== null && streamingServer.settings.type === 'Ready' || (
             !isNaN(profile.settings.streamingServerWarningDismissed.getTime()) &&
@@ -35,7 +37,7 @@ const NavMenuContent = ({ onClick, onClose }) => {
                     </div>
                     <div className={styles['buttons-container']}>
                         {
-                            profile.hasPremium && profile.auth !== null ?
+                            profilesAvailable && profile.auth !== null ?
                                 <Button className={styles['button-container']} title={t('USER_PROFILES_SWITCH_PROFILE')} href={'#/user-profiles'}>
                                     <Icon name={'replay'} />
                                     <div className={styles['label']}>{t('USER_PROFILES_SWITCH_PROFILE')}</div>
@@ -49,16 +51,18 @@ const NavMenuContent = ({ onClick, onClose }) => {
                     </div>
                 </div>
             </div>
-            <div className={styles['nav-menu-section']}>
-                {
-                    canManageProfiles ?
-                        <Button className={styles['nav-menu-option-container']} title={t('USER_PROFILES_MANAGE_PROFILES')} href={'#/manage-profiles'}>
-                            <Icon className={styles['icon']} name={'person-outline-edit'} />
-                            <div className={styles['nav-menu-option-label']}>{t('USER_PROFILES_MANAGE_PROFILES')}</div>
-                            <SupporterBadge size={'icon-only'} className={styles['nav-menu-option-supporter-badge']} />
+            {
+                install !== null ?
+                    <div className={styles['nav-menu-section']}>
+                        <Button className={styles['nav-menu-option-container']} title={t('INSTALL_APP')} onClick={install}>
+                            <Icon className={styles['icon']} name={'download'} />
+                            <div className={styles['nav-menu-option-label']}>{t('INSTALL_APP')}</div>
                         </Button>
-                        : null
-                }
+                    </div>
+                    :
+                    null
+            }
+            <div className={styles['nav-menu-section']}>
                 <Button className={styles['nav-menu-option-container']} title={ t('SETTINGS') } href={'#/settings'}>
                     <Icon className={styles['icon']} name={'settings'} />
                     <div className={styles['nav-menu-option-label']}>{ t('SETTINGS') }</div>
@@ -73,11 +77,11 @@ const NavMenuContent = ({ onClick, onClose }) => {
                         null
                 }
                 {
-                    profile.hasPremium ?
+                    profile.features.downloads ?
                         <Button className={styles['nav-menu-option-container']} title={ t('DOWNLOADS') } href={'#/downloads'}>
                             <Icon className={styles['icon']} name={'download'} />
                             <div className={styles['nav-menu-option-label']}>{ t('DOWNLOADS') }</div>
-                            <SupporterBadge size={'icon-only'} className={styles['nav-menu-option-supporter-badge']} />
+                            { profile.hasPremium && <SupporterBadge size={'icon-only'} className={styles['nav-menu-option-supporter-badge']} /> }
                         </Button>
                         : null
                 }

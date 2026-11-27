@@ -71,7 +71,7 @@ const Player = () => {
         return queryParams.has('forceTranscoding');
     }, [queryParams]);
     const profile = useProfile();
-    const [player, videoParamsChanged, streamStateChanged, audioPreferenceChanged, subtitlePreferenceChanged, videoScaleChanged, timeChanged, seek, pausedChanged, ended, nextVideo, syncSubtitles] = usePlayer(urlParams);
+    const [player, videoParamsChanged, streamStateChanged, timeChanged, seek, pausedChanged, ended, nextVideo, syncSubtitles] = usePlayer(urlParams);
     const [settings] = useSettings();
     const streamingServer = useStreamingServer();
     const statistics = useStatistics(player, streamingServer);
@@ -96,6 +96,7 @@ const Player = () => {
     const [immersed, setImmersed] = React.useState(true);
     const [skipIntroOutroType, setSkipIntroOutroType] = React.useState('intro');
     const setImmersedDebounced = React.useCallback(debounce(setImmersed, 3000), []);
+    const barPressed = React.useRef(false);
     const [fullscreen, , , toggleFullscreen, , setVideoElement] = useFullscreen();
 
     React.useEffect(() => {
@@ -195,7 +196,6 @@ const Player = () => {
         video,
         settings,
         streamStateChanged,
-        audioPreferenceChanged,
     });
 
     const {
@@ -212,7 +212,6 @@ const Player = () => {
         addons: profile.addons,
         hasPremium: profile.hasPremium,
         streamStateChanged,
-        subtitlePreferenceChanged,
         syncSubtitles,
         menusOpen,
         closeMenus,
@@ -229,8 +228,6 @@ const Player = () => {
         castToDevice(deviceId);
         closeCastDevicesMenu();
     };
-    const requestedVideoScale = React.useRef(null);
-    const persistedVideoScale = React.useRef({ stream: null, scale: null });
     const [error, setError] = React.useState(null);
 
     const VIDEO_SCALES = ['contain', 'cover', 'fill'];
@@ -391,20 +388,18 @@ const Player = () => {
         return () => resizeObserver.disconnect();
     }, [overlayHidden, video.state.manifest, video.setSubtitlesOffsetMinimum]);
 
-    const onPlaybackSpeedChanged = video.setPlaybackSpeed;
+    const onPlaybackSpeedChanged = React.useCallback((speed) => {
+        video.setPlaybackSpeed(speed);
+        streamStateChanged({ playbackSpeed: speed });
+    }, [video.setPlaybackSpeed, streamStateChanged]);
 
     const onVideoScaleChanged = React.useCallback(() => {
         const currentScale = video.state.videoScale || 'contain';
         const currentIndex = VIDEO_SCALES.indexOf(currentScale);
         const nextScale = VIDEO_SCALES[(currentIndex + 1) % VIDEO_SCALES.length];
-        requestedVideoScale.current = nextScale;
-        persistedVideoScale.current = { stream: video.state.stream, scale: nextScale };
         video.setVideoScale(nextScale);
-        if (player.videoScale !== undefined) {
-            videoScaleChanged(nextScale);
-        }
         streamStateChanged({ videoScale: nextScale });
-    }, [player.videoScale, video.state.stream, video.state.videoScale, streamStateChanged, videoScaleChanged]);
+    }, [video.state.videoScale, video.setVideoScale, streamStateChanged]);
 
     const onDismissNextVideoPopup = React.useCallback(() => {
         setNextVideoPopupDismissal({ stream: video.state.stream, programId: currentEpgVideo?.id });
@@ -484,12 +479,10 @@ const Player = () => {
         closeSideDrawer();
     }, []);
 
-    const onContainerMouseMove = React.useCallback((event) => {
+    const onContainerMouseMove = React.useCallback(() => {
         setImmersed(false);
-        if (!event.nativeEvent.immersePrevented) {
+        if (!barPressed.current) {
             setImmersedDebounced(true);
-        } else {
-            setImmersedDebounced.cancel();
         }
     }, []);
 
@@ -498,8 +491,12 @@ const Player = () => {
         setImmersed(true);
     }, []);
 
-    const onBarMouseMove = React.useCallback((event) => {
-        event.nativeEvent.immersePrevented = true;
+    const onBarMouseDown = React.useCallback((event) => {
+        if (event.button !== 0) return;
+
+        barPressed.current = true;
+        setImmersedDebounced.cancel();
+        setImmersed(false);
     }, []);
 
     const onPlayPause = React.useCallback(() => {
@@ -596,6 +593,7 @@ const Player = () => {
                     0,
                 forceTranscoding: forceTranscoding || casting,
                 maxAudioChannels: settings.surroundSound ? 32 : 2,
+                audioPassthrough: platform.shell.capabilities.audioPassthrough ? settings.audioPassthrough : undefined,
                 hardwareDecoding: settings.hardwareDecoding,
                 assSubtitlesStyling: settings.assSubtitlesStyling,
                 gpuVideoProcessing: settings.gpuVideoProcessing && platform.shell.capabilities.gpuVideoProcessing,
@@ -664,34 +662,21 @@ const Player = () => {
     }, [video.state.stream, isCasting]);
 
     React.useEffect(() => {
-        if (requestedVideoScale.current === player.videoScale) {
-            requestedVideoScale.current = null;
-        }
-        if (player.selected === null) {
-            requestedVideoScale.current = null;
-            persistedVideoScale.current = { stream: null, scale: null };
+        if (video.state.stream === null || !video.state.manifest?.props.includes('videoScale')) {
             return;
         }
-        if (!video.state.manifest?.props.includes('videoScale') || video.state.stream === null) {
+
+        video.setVideoScale(player.streamState?.videoScale ?? 'contain');
+    }, [player.streamState?.videoScale, video.state.manifest, video.state.stream, video.setVideoScale]);
+
+    React.useEffect(() => {
+        const speed = player.streamState?.playbackSpeed;
+        if (video.state.stream === null || !video.state.manifest?.props.includes('playbackSpeed') || typeof speed !== 'number') {
             return;
         }
-        if (persistedVideoScale.current.stream !== video.state.stream) {
-            persistedVideoScale.current = { stream: video.state.stream, scale: null };
-        }
 
-        const sessionScale = requestedVideoScale.current ?? player.videoScale;
-        const scale = sessionScale ?? player.streamState?.videoScale ?? 'contain';
-
-        if (video.state.videoScale !== scale) {
-            video.setVideoScale(scale);
-        }
-        if (sessionScale &&
-            player.streamState?.videoScale !== sessionScale &&
-            persistedVideoScale.current.scale !== sessionScale) {
-            persistedVideoScale.current.scale = sessionScale;
-            streamStateChanged({ videoScale: sessionScale });
-        }
-    }, [player.selected, player.streamState?.videoScale, player.videoScale, video.state.manifest, video.state.stream, video.state.videoScale, streamStateChanged]);
+        video.setPlaybackSpeed(speed);
+    }, [player.streamState?.playbackSpeed, video.state.manifest, video.state.stream, video.setPlaybackSpeed]);
 
     React.useEffect(() => {
         if (!Array.isArray(video.state.audioTracks) || video.state.audioTracks.length === 0) {
@@ -1024,6 +1009,22 @@ const Player = () => {
         };
     }, [onEnded]);
 
+    React.useEffect(() => {
+        const onBarMouseUp = () => {
+            if (!barPressed.current) return;
+
+            barPressed.current = false;
+            setImmersedDebounced(true);
+        };
+
+        window.addEventListener('mouseup', onBarMouseUp);
+        window.addEventListener('blur', onBarMouseUp);
+        return () => {
+            window.removeEventListener('mouseup', onBarMouseUp);
+            window.removeEventListener('blur', onBarMouseUp);
+        };
+    }, []);
+
     React.useLayoutEffect(() => {
         return () => {
             clearTimeout(detailsHold.current?.timer);
@@ -1103,13 +1104,12 @@ const Player = () => {
                 className={classnames(styles['layer'], styles['nav-bar-layer'])}
                 title={player.title !== null ? player.title : ''}
                 hdrInfo={video.state.hdrInfo}
-                onMouseMove={onBarMouseMove}
-                onMouseOver={onBarMouseMove}
+                onMouseDown={onBarMouseDown}
             />
             {
                 player.metaItem?.type === 'Ready' ?
                     <SideDrawerButton
-                        className={classnames(styles['layer'], styles['side-drawer-button-layer'])}
+                        className={classnames(styles['layer'], styles['side-drawer-button-layer'], { [styles['hidden']]: sideDrawerOpen })}
                         onClick={toggleSideDrawer}
                     />
                     :
@@ -1156,8 +1156,7 @@ const Player = () => {
                 onToggleSideDrawer={toggleSideDrawer}
                 buttonsMenuOpen={buttonsMenuOpen}
                 onToggleButtonsMenu={toggleButtonsMenu}
-                onMouseMove={onBarMouseMove}
-                onMouseOver={onBarMouseMove}
+                onMouseDown={onBarMouseDown}
                 onTouchEnd={onContainerMouseLeave}
             />
             <Indicator

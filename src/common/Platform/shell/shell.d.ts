@@ -26,12 +26,15 @@ type ShellCapabilities = {
     nativeAssSubtitles: boolean;
     cacheDirectoryPicker: boolean;
     nativeInterfaceScale: boolean;
+    mpvConfig: boolean;
+    audioPassthrough: boolean;
 };
 
 type ShellState = {
     initialized: boolean;
     version: string | null;
     streamingServerUrl: string | null;
+    mpvConfig: string | null;
     windowClosed: boolean;
     windowHidden: boolean;
 };

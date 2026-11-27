@@ -3,7 +3,8 @@
 require('spatial-navigation-polyfill');
 const React = require('react');
 const { useTranslation } = require('react-i18next');
-const { createPath, useLocation, useNavigate } = require('react-router');
+const { useNavigate, useLocation, createPath } = require('react-router');
+const themes = require('@stremio/themes');
 const { useCore } = require('stremio/core');
 const { Routes, useGoBack } = require('stremio-router');
 const { Chromecast, ServicesProvider, GamepadProvider } = require('stremio/services');
@@ -109,6 +110,12 @@ const App = () => {
             i18n.changeLanguage(profile.settings.interfaceLanguage);
         }
 
+        if (typeof profile.settings?.interfaceTheme === 'string') {
+            themes.set(profile.settings.interfaceTheme);
+            const theme = themes.list().find(({ manifest }) => manifest.id === profile.settings.interfaceTheme);
+            document.documentElement.setAttribute('data-color-scheme', theme?.manifest.scheme ?? 'dark');
+        }
+
         if (typeof profile.settings?.gamepadSupport === 'boolean') {
             setGamepadSupportEnabled(profile.settings.gamepadSupport);
         }
@@ -143,6 +150,15 @@ const App = () => {
                 action: 'Ctx',
                 args: {
                     action: 'PullNotifications'
+                }
+            });
+            core.transport.dispatch({
+                action: 'Ctx',
+                args: {
+                    action: 'RemoteConfig',
+                    args: {
+                        action: 'Pull'
+                    }
                 }
             });
         };

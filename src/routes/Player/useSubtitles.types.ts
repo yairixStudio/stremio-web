@@ -19,11 +19,7 @@ export type SubtitleTrack = {
     subGroupOffset?: number | null,
 };
 
-export type SelectedSubtitleTrack = {
-    id: string,
-    embedded: boolean,
-    language?: string,
-};
+export type SubtitleSource = 'embedded' | 'external';
 
 type VideoSubtitleState = {
     stream: unknown | null,
@@ -62,6 +58,7 @@ type VideoController = {
     setSubtitlesTextColor: (color: string) => void,
     setSubtitlesBackgroundColor: (color: string) => void,
     setSubtitlesOutlineColor: (color: string) => void,
+    setSubtitlesBold: (bold: boolean) => void,
 };
 
 export type UseSubtitlesArgs = {
@@ -71,7 +68,6 @@ export type UseSubtitlesArgs = {
     addons: Addon[],
     hasPremium: boolean,
     streamStateChanged: (state: Partial<StreamState>) => void,
-    subtitlePreferenceChanged: (preference: SubtitlePreference) => void,
     syncSubtitles: () => void,
     menusOpen: boolean,
     closeMenus: () => void,

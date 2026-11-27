@@ -11,7 +11,13 @@ type Auth = {
         },
         isNewUser: boolean,
         premium_expire: Date | null,
-        parent_id: string
+        parent_id: string,
+        features?: {
+            profiles: number,
+            catalogWeights: boolean,
+            streamPresets: boolean,
+            downloads: boolean,
+        },
     },
 };
 
@@ -26,6 +32,7 @@ type Settings = {
     videoMode: string | null,
     escExitFullscreen: boolean,
     interfaceLanguage: string,
+    interfaceTheme: string,
     interfaceScale: number,
     quitOnClose: boolean,
     hideSpoilers: boolean,
@@ -55,10 +62,17 @@ type Settings = {
     profileLockLastActivity: string | null,
     supportersWelcomeDismissed: string | null,
     appearance: AppearanceSettings,
+    boardSpotlight: BoardSpotlight,
 };
 
 type AppearanceSettings = {
     navigationStyle: string,
+};
+
+type BoardSpotlight = {
+    enabled: boolean,
+    catalogs: ResourceRequest[],
+    showCatalogRows: boolean,
 };
 
 type Profile = {
@@ -67,6 +81,12 @@ type Profile = {
     settings: Settings,
     addons: Addon[],
     hasPremium: boolean,
+    features: {
+        profiles: boolean,
+        catalogWeights: boolean,
+        streamPresets: boolean,
+        downloads: boolean,
+    },
     addonsLocked: boolean,
 };
 
@@ -129,11 +149,40 @@ type UserProfile = {
     isMaster?: boolean;
     selected?: boolean;
     canManageAddons: boolean;
+    locked: boolean;
     addons?: Addon[];
     contentSettings?: ContentSettings;
 };
 
 type UserProfiles = UserProfile[];
+
+type RemoteNotificationButton = {
+    id: string,
+    label: string,
+    style: string,
+    openUrl: string | null,
+    navigate: string | null,
+};
+
+type RemoteNotification = {
+    id: string,
+    rev: number,
+    template: string,
+    title: string,
+    body: string | null,
+    image: string | null,
+    buttons: RemoteNotificationButton[],
+};
+
+type ExperimentAssignment = {
+    variant: string,
+    payload: unknown,
+};
+
+type RemoteConfig = {
+    notifications: RemoteNotification[],
+    experiments: Record<string, ExperimentAssignment>,
+};
 
 type Ctx = {
     profile: Profile,
@@ -143,4 +192,5 @@ type Ctx = {
     contentSettings: ContentSettings,
     userProfiles: UserProfiles,
     streamPresets: StreamPresets,
+    remoteConfig: RemoteConfig,
 };
