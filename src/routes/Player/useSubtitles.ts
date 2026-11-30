@@ -28,6 +28,7 @@ import type {
 } from './useSubtitles.types';
 
 const OPEN_SUBTITLES_ADDON_ID = 'org.stremio.opensubtitlesv3';
+const EXTERNAL_SUBTITLE_LOAD_ERROR = 70;
 
 const withFallbackLabels = (tracks?: SubtitleTrack[] | null): SubtitleTrack[] => {
     if (!Array.isArray(tracks)) {
@@ -210,13 +211,14 @@ const useSubtitles = ({
     openLiveSyncMenu,
 }: UseSubtitlesArgs): UseSubtitlesResult => {
     const { t } = useTranslation();
-    const { setSubtitlesTrack, setExtraSubtitlesTrack, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset } = video;
+    const { setSubtitlesTrack, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset } = video;
     const toast = useToast();
     const videoRef = useRef(video);
     const settingsRef = useRef(settings);
     const trackSelectionLocked = useRef(false);
     const appliedTrack = useRef<{ id: string, source: SubtitleSource } | null>(null);
     const [readyStream, setReadyStream] = useState<unknown | null>(null);
+    const [loadingExtraSubtitleId, setLoadingExtraSubtitleId] = useState<string | null>(null);
     const manualDelay = typeof player.streamState?.subtitleDelay === 'number' ?
         player.streamState.subtitleDelay
         :
@@ -321,6 +323,13 @@ const useSubtitles = ({
         });
     }, [streamStateChanged]);
 
+    const setExtraSubtitlesTrack = useCallback((id: string | null) => {
+        if (id === null || videoRef.current.state.selectedExtraSubtitlesTrackId !== id) {
+            setLoadingExtraSubtitleId(id);
+        }
+        videoRef.current.setExtraSubtitlesTrack(id);
+    }, []);
+
     const disableSubtitles = useCallback(() => {
         trackSelectionLocked.current = true;
         appliedTrack.current = null;
@@ -337,6 +346,7 @@ const useSubtitles = ({
 
         trackSelectionLocked.current = true;
         appliedTrack.current = { id: track.id, source: 'embedded' };
+        setLoadingExtraSubtitleId(null);
         setSubtitlesTrack(track.id);
         rememberTrack(track, true);
     }, [disableSubtitles, rememberTrack, setSubtitlesTrack]);
@@ -472,6 +482,7 @@ const useSubtitles = ({
     useEffect(() => {
         trackSelectionLocked.current = false;
         appliedTrack.current = null;
+        setLoadingExtraSubtitleId(null);
     }, [video.state.stream]);
 
     useEffect(() => {
@@ -656,6 +667,7 @@ const useSubtitles = ({
         };
 
         const onExtraSubtitlesTrackLoaded = (track: SubtitleTrack) => {
+            setLoadingExtraSubtitleId((id) => id === track.id ? null : id);
             toast.show({
                 type: 'success',
                 title: t('PLAYER_SUBTITLES_LOADED'),
@@ -670,24 +682,32 @@ const useSubtitles = ({
             });
         };
 
+        const onSubtitleLoadError = ({ code, track }: { code: number, track?: SubtitleTrack }) => {
+            if (code === EXTERNAL_SUBTITLE_LOAD_ERROR && track) {
+                setLoadingExtraSubtitleId((id) => id === track.id ? null : id);
+            }
+        };
+
         const onExtraSubtitlesTrackAdded = (track: SubtitleTrack) => {
             if (track.local) {
-                videoRef.current.setExtraSubtitlesTrack(track.id);
+                setExtraSubtitlesTrack(track.id);
             }
         };
 
         video.events.on('subtitlesTrackLoaded', onSubtitlesTrackLoaded);
         video.events.on('extraSubtitlesTrackLoaded', onExtraSubtitlesTrackLoaded);
         video.events.on('extraSubtitlesTrackAdded', onExtraSubtitlesTrackAdded);
+        video.events.on('error', onSubtitleLoadError);
         video.events.on('implementationChanged', applySubtitleStyle);
 
         return () => {
             video.events.off('subtitlesTrackLoaded', onSubtitlesTrackLoaded);
             video.events.off('extraSubtitlesTrackLoaded', onExtraSubtitlesTrackLoaded);
             video.events.off('extraSubtitlesTrackAdded', onExtraSubtitlesTrackAdded);
+            video.events.off('error', onSubtitleLoadError);
             video.events.off('implementationChanged', applySubtitleStyle);
         };
-    }, [applySubtitleStyle, t, toast, video.events]);
+    }, [applySubtitleStyle, setExtraSubtitlesTrack, t, toast, video.events]);
 
     useShortcut('subtitlesDelay', startSubtitleDelayHold, !menusOpen);
 
@@ -816,6 +836,7 @@ const useSubtitles = ({
         selectedExtraSubtitleTrackId: video.state.selectedExtraSubtitlesTrackId,
         subtitlesMenuProps: menuProps,
         liveSyncMenuProps,
+        subtitlesLoading: loadingExtraSubtitleId !== null || autoSyncState === 'syncing',
     };
 };
 
