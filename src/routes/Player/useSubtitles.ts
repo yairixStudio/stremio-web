@@ -11,6 +11,8 @@ import {
     SUBTITLES_DELAY_STEP_MS,
 } from './subtitleDelay';
 import {
+    findBestTrack,
+    getAutoSyncState,
     getDelay,
     getOffset,
     getStatus,
@@ -299,6 +301,12 @@ const useSubtitles = ({
         && readyStream === video.state.stream
         && video.state.loaded === true
         && video.state.videoParams !== null;
+    const bestTrack = result !== null && selectedSubtitleLanguage !== undefined ?
+        findBestTrack(extraSubtitleTracks.filter((track) => normalizeLanguage(track.lang) === selectedSubtitleLanguage))
+        :
+        undefined;
+    const suggestedTrack = result === null || bestTrack ? undefined : findBestTrack(extraSubtitleTracks);
+    const autoSyncState = getAutoSyncState(autoSyncReady, status, bestTrack, suggestedTrack);
     const showLiveSync = hasPremium
         && typeof video.state.selectedExtraSubtitlesTrackId === 'string'
         && video.state.extraSubtitlesPreview.length > 0;
@@ -768,15 +776,15 @@ const useSubtitles = ({
         onOpenLiveSync: openLiveSync,
         autoSync: canSync ?
             {
-                ready: autoSyncReady,
-                status,
-                onSync: syncSubtitles,
+                state: autoSyncState,
+                language: suggestedTrack ? languages.toCode(suggestedTrack.lang) : null,
+                onClick: suggestedTrack ? () => selectExtraTrack(suggestedTrack) : syncSubtitles,
             }
             :
             null,
     }), [
         canSync,
-        autoSyncReady,
+        autoSyncState,
         changeEffectiveDelay,
         changeOffset,
         changeSize,
@@ -788,7 +796,7 @@ const useSubtitles = ({
         settings.interfaceLanguage,
         settings.subtitlesLanguage,
         showLiveSync,
-        status,
+        suggestedTrack,
         syncSubtitles,
         video.state.extraSubtitlesOffset,
         video.state.extraSubtitlesSize,
