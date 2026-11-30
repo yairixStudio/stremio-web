@@ -611,6 +611,10 @@ const useSubtitles = ({
 
         switch (status) {
             case 'ready':
+                if (bestTrack && selectedExtraTrack?.subGroup !== 0) {
+                    selectExtraTrack(bestTrack);
+                }
+
                 if (selectedSubtitleLanguage !== undefined && syncSummary.matchedCount === 0) {
                     toast.show({
                         type: 'info',
@@ -654,7 +658,7 @@ const useSubtitles = ({
                 });
                 break;
         }
-    }, [selectedSubtitleLanguage, status, syncSummary, t, toast]);
+    }, [bestTrack, selectExtraTrack, selectedExtraTrack, selectedSubtitleLanguage, status, syncSummary, t, toast]);
 
     useEffect(() => {
         const onSubtitlesTrackLoaded = () => {
