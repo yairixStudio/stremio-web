@@ -52,6 +52,7 @@ const GAMEPAD_HANDLER_ID = 'player';
 const CAST_DEVICES_REFRESH_INTERVAL = 5000;
 
 const SUBTITLES_SHEET_QUERY = `(orientation: portrait) and (max-width: ${screenSizes.minimum})`;
+const SUBTITLES_PANEL_QUERY = `(orientation: landscape) and (max-width: ${screenSizes.xsmall}) and (max-height: ${screenSizes['phone-landscape-size']})`;
 
 const Player = () => {
     const { stream, streamTransportUrl, metaTransportUrl, type, id, videoId } = useParams();
@@ -111,6 +112,7 @@ const Player = () => {
     const [optionsMenuOpen, , closeOptionsMenu, toggleOptionsMenu] = useBinaryState(false);
     const [subtitlesMenuOpen, , closeSubtitlesMenu, toggleSubtitlesMenu] = useBinaryState(false);
     const subtitlesSheet = useMediaQuery(SUBTITLES_SHEET_QUERY);
+    const subtitlesPanel = useMediaQuery(SUBTITLES_PANEL_QUERY);
     const [liveSyncMenuOpen, openLiveSyncMenu, closeLiveSyncMenu] = useBinaryState(false);
     const [audioMenuOpen, , closeAudioMenu, toggleAudioMenu] = useBinaryState(false);
     const [speedMenuOpen, , closeSpeedMenu, toggleSpeedMenu] = useBinaryState(false);
@@ -1218,9 +1220,11 @@ const Player = () => {
                     selected={player.selected?.streamRequest?.path?.id}
                 />
             </Transition>
-            <Transition when={subtitlesMenuOpen && !subtitlesSheet} name={'fade'}>
+            <Transition when={subtitlesMenuOpen && !subtitlesSheet} name={subtitlesPanel ? 'slide-left' : 'fade'}>
                 <SubtitlesMenu
-                    className={classnames(styles['layer'], styles['menu-layer'])}
+                    className={classnames(styles['layer'], subtitlesPanel ? styles['side-drawer-layer'] : styles['menu-layer'])}
+                    layout={subtitlesPanel ? 'panel' : null}
+                    onClose={closeSubtitlesMenu}
                     {...subtitlesMenuProps}
                 />
             </Transition>

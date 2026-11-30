@@ -128,7 +128,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
         }
     }, [props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected]);
     const showLiveSync = props.showLiveSync;
-    const compact = props.layout === 'sheet';
+    const compact = props.layout === 'sheet' || props.layout === 'panel';
     const suggestedLanguage = props.autoSync && props.autoSync.state === 'other-language' ? props.autoSync.language : null;
     const autoSyncState = props.autoSync ? props.autoSync.state : null;
     const previousAutoSyncState = React.useRef(autoSyncState);
@@ -240,33 +240,43 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     );
     if (compact) {
         return (
-            <div ref={ref} className={classnames(props.className, styles['subtitles-menu-compact'])} onMouseDown={onMouseDown}>
-                <HorizontalScroll className={styles['languages-chips']}>
-                    <Chip
-                        type={'chip'}
-                        label={t('OFF')}
-                        value={OFF_LANGUAGE}
-                        active={selectedSubtitlesLanguage === null}
-                        scrollable={false}
-                        onSelect={subtitlesLanguageOnSelect}
-                    />
-                    {subtitlesLanguages.map((lang) => (
+            <div ref={ref} className={classnames(props.className, styles['subtitles-menu-compact'], styles[props.layout])} onMouseDown={onMouseDown}>
+                <div className={styles['languages-row']}>
+                    <HorizontalScroll className={styles['languages-chips']}>
                         <Chip
-                            key={lang}
                             type={'chip'}
-                            label={
-                                <React.Fragment>
-                                    {getLanguageLabel(lang)}
-                                    {lang === suggestedLanguage ? <div className={styles['best-badge']}>{t('PLAYER_SUBTITLES_AUTO_SYNC_BEST')}</div> : null}
-                                </React.Fragment>
-                            }
-                            value={lang}
-                            active={selectedSubtitlesLanguage === lang}
+                            label={t('OFF')}
+                            value={OFF_LANGUAGE}
+                            active={selectedSubtitlesLanguage === null}
                             scrollable={false}
                             onSelect={subtitlesLanguageOnSelect}
                         />
-                    ))}
-                </HorizontalScroll>
+                        {subtitlesLanguages.map((lang) => (
+                            <Chip
+                                key={lang}
+                                type={'chip'}
+                                label={
+                                    <React.Fragment>
+                                        {getLanguageLabel(lang)}
+                                        {lang === suggestedLanguage ? <div className={styles['best-badge']}>{t('PLAYER_SUBTITLES_AUTO_SYNC_BEST')}</div> : null}
+                                    </React.Fragment>
+                                }
+                                value={lang}
+                                active={selectedSubtitlesLanguage === lang}
+                                scrollable={false}
+                                onSelect={subtitlesLanguageOnSelect}
+                            />
+                        ))}
+                    </HorizontalScroll>
+                    {
+                        props.layout === 'panel' ?
+                            <Button className={styles['close-button']} title={t('BUTTON_CLOSE')} onClick={props.onClose}>
+                                <Icon className={styles['close-icon']} name={'close'} />
+                            </Button>
+                            :
+                            null
+                    }
+                </div>
                 <div className={styles['sync-row']}>
                     {autoSync}
                     {liveSyncButton}
@@ -363,7 +373,7 @@ SubtitlesMenu.displayName = 'SubtitlesMenu';
 
 SubtitlesMenu.propTypes = {
     className: PropTypes.string,
-    layout: PropTypes.oneOf(['sheet']),
+    layout: PropTypes.oneOf(['sheet', 'panel']),
     subtitlesLanguage: PropTypes.string,
     interfaceLanguage: PropTypes.string,
     subtitlesTracks: PropTypes.arrayOf(PropTypes.shape({
@@ -402,6 +412,7 @@ SubtitlesMenu.propTypes = {
     onExtraSubtitlesDelayChanged: PropTypes.func,
     onExtraSubtitlesSizeChanged: PropTypes.func,
     onOpenLiveSync: PropTypes.func,
+    onClose: PropTypes.func,
     autoSync: PropTypes.shape({
         state: PropTypes.oneOf(['not-ready', 'idle', 'syncing', 'synced', 'in-sync', 'other-language', 'no-match', 'error']).isRequired,
         language: PropTypes.string,
