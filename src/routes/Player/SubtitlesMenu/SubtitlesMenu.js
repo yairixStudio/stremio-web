@@ -35,6 +35,8 @@ const sortByValues = (items, values, getValue = (item) => item) => items.sort((a
     return left - right;
 });
 
+const getLanguageLabel = (lang) => lang === 'local' ? t('LOCAL') : languages.label(lang);
+
 const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     const subtitlesTracks = React.useMemo(() => {
         return normalizeTracksLang(Array.isArray(props.subtitlesTracks) ? props.subtitlesTracks : []);
@@ -87,8 +89,8 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     const onMouseDown = React.useCallback((event) => {
         event.nativeEvent.subtitlesMenuClosePrevented = true;
     }, []);
-    const subtitlesLanguageOnClick = React.useCallback((event) => {
-        const tracks = allSubtitles.filter(({ lang }) => lang === event.currentTarget.dataset.lang);
+    const subtitlesLanguageOnSelect = React.useCallback((selectedLang) => {
+        const tracks = allSubtitles.filter(({ lang }) => lang === selectedLang);
         const track = sortByValues(tracks, ORIGIN_PRIORITIES, ({ origin }) => origin).shift();
 
         if (!track) {
@@ -108,6 +110,9 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             }
         }
     }, [allSubtitles, props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected]);
+    const subtitlesLanguageOnClick = React.useCallback((event) => {
+        subtitlesLanguageOnSelect(event.currentTarget.dataset.lang);
+    }, [subtitlesLanguageOnSelect]);
     const subtitlesTrackOnSelect = React.useCallback((track) => {
         if (track.embedded) {
             if (typeof props.onSubtitlesTrackSelected === 'function') {
@@ -168,6 +173,56 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             }
         }
     }, [props.selectedSubtitlesTrackId, props.selectedExtraSubtitlesTrackId, props.subtitlesOffset, props.extraSubtitlesOffset, props.onSubtitlesOffsetChanged, props.onExtraSubtitlesOffsetChanged]);
+    const autoSync = props.autoSync ?
+        <AutoSync {...props.autoSync} success={autoSyncSucceeded} />
+        :
+        null;
+    const liveSyncButton = showLiveSync ?
+        <Button className={styles['live-sync-button']} title={t('SUBTITLES_LIVE_SYNC_SHORT')} onClick={props.onOpenLiveSync}>
+            <Icon className={styles['live-sync-icon']} name={'hourglass'} />
+            <div className={styles['live-sync-label']}>{t('SUBTITLES_LIVE_SYNC_SHORT')}</div>
+        </Button>
+        :
+        null;
+    const delayStepper = showLiveSync ?
+        null
+        :
+        <Stepper
+            accelerate
+            className={styles['stepper']}
+            label={'DELAY'}
+            value={props.extraSubtitlesDelay / 1000}
+            unit={'s'}
+            step={SUBTITLES_DELAY_STEP_MS / 1000}
+            disabled={props.extraSubtitlesDelay === null}
+            onChange={onSubtitlesDelayChanged}
+        />;
+    const sizeStepper = (
+        <Stepper
+            className={styles['stepper']}
+            label={'SIZE'}
+            value={props.selectedSubtitlesTrackId ? props.subtitlesSize : props.selectedExtraSubtitlesTrackId ? props.extraSubtitlesSize : null}
+            unit={'%'}
+            step={25}
+            min={SUBTITLES_SIZES[0]}
+            max={SUBTITLES_SIZES[SUBTITLES_SIZES.length - 1]}
+            disabled={props.assSubtitlesStylingActive || (props.selectedSubtitlesTrackId && props.subtitlesSize === null) || (props.selectedExtraSubtitlesTrackId && props.extraSubtitlesSize === null)}
+            onChange={onSubtitlesSizeChanged}
+        />
+    );
+    const offsetStepper = (
+        <Stepper
+            className={styles['stepper']}
+            label={'PLAYER_SUBTITLES_VERTICAL_POSITION'}
+            value={props.selectedSubtitlesTrackId ? props.subtitlesOffset : props.selectedExtraSubtitlesTrackId ? props.extraSubtitlesOffset : null}
+            unit={'%'}
+            step={1}
+            min={0}
+            max={100}
+            disabled={props.assSubtitlesStylingActive || (props.selectedSubtitlesTrackId && props.subtitlesOffset === null) || (props.selectedExtraSubtitlesTrackId && props.extraSubtitlesOffset === null)}
+            onChange={onSubtitlesOffsetChanged}
+        />
+    );
     return (
         <div ref={ref} className={classnames(props.className, styles['subtitles-menu-container'])} onMouseDown={onMouseDown}>
             <div className={styles['languages-container']}>
@@ -188,9 +243,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                         return (
                             <Button key={index} title={languages.label(lang)} className={classnames(styles['language-option'], { 'selected': selected })} data-lang={lang} onClick={subtitlesLanguageOnClick}>
                                 <div className={styles['language-label']}>
-                                    {
-                                        lang === 'local' ? t('LOCAL') : languages.label(lang)
-                                    }
+                                    {getLanguageLabel(lang)}
                                 </div>
                                 {
                                     lang === suggestedLanguage ?
@@ -234,62 +287,15 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                     {
                         props.autoSync || showLiveSync ?
                             <div className={styles['sync-actions']}>
-                                {
-                                    props.autoSync ?
-                                        <AutoSync {...props.autoSync} success={autoSyncSucceeded} />
-                                        :
-                                        null
-                                }
-                                {
-                                    showLiveSync ?
-                                        <Button className={styles['live-sync-button']} title={t('SUBTITLES_LIVE_SYNC_SHORT')} onClick={props.onOpenLiveSync}>
-                                            <Icon className={styles['live-sync-icon']} name={'hourglass'} />
-                                            <div className={styles['live-sync-label']}>{t('SUBTITLES_LIVE_SYNC_SHORT')}</div>
-                                        </Button>
-                                        :
-                                        null
-                                }
+                                {autoSync}
+                                {liveSyncButton}
                             </div>
                             :
                             null
                     }
-                    {
-                        showLiveSync ?
-                            null
-                            :
-                            <Stepper
-                                accelerate
-                                className={styles['stepper']}
-                                label={'DELAY'}
-                                value={props.extraSubtitlesDelay / 1000}
-                                unit={'s'}
-                                step={SUBTITLES_DELAY_STEP_MS / 1000}
-                                disabled={props.extraSubtitlesDelay === null}
-                                onChange={onSubtitlesDelayChanged}
-                            />
-                    }
-                    <Stepper
-                        className={styles['stepper']}
-                        label={'SIZE'}
-                        value={props.selectedSubtitlesTrackId ? props.subtitlesSize : props.selectedExtraSubtitlesTrackId ? props.extraSubtitlesSize : null}
-                        unit={'%'}
-                        step={25}
-                        min={SUBTITLES_SIZES[0]}
-                        max={SUBTITLES_SIZES[SUBTITLES_SIZES.length - 1]}
-                        disabled={props.assSubtitlesStylingActive || (props.selectedSubtitlesTrackId && props.subtitlesSize === null) || (props.selectedExtraSubtitlesTrackId && props.extraSubtitlesSize === null)}
-                        onChange={onSubtitlesSizeChanged}
-                    />
-                    <Stepper
-                        className={styles['stepper']}
-                        label={'PLAYER_SUBTITLES_VERTICAL_POSITION'}
-                        value={props.selectedSubtitlesTrackId ? props.subtitlesOffset : props.selectedExtraSubtitlesTrackId ? props.extraSubtitlesOffset : null}
-                        unit={'%'}
-                        step={1}
-                        min={0}
-                        max={100}
-                        disabled={props.assSubtitlesStylingActive || (props.selectedSubtitlesTrackId && props.subtitlesOffset === null) || (props.selectedExtraSubtitlesTrackId && props.extraSubtitlesOffset === null)}
-                        onChange={onSubtitlesOffsetChanged}
-                    />
+                    {delayStepper}
+                    {sizeStepper}
+                    {offsetStepper}
                 </div>
             </div>
         </div>
