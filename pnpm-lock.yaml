@@ -1500,7 +1500,7 @@ packages:
     resolution: {integrity: sha512-dYlPgu9W/H7c9s1zmW5tiDnRenaUa4Hg1QCyOg1lhOcgSfM/bVTi5nnqX+IfvGTTUNA0zgzh8hI3o3miwnZxTg==}
 
   '@stremio/stremio-core-web@https://stremio.github.io/stremio-core/stremio-core-web/feat/subtitle-auto-sync/stremio-stremio-core-web-0.68.0.tgz':
-    resolution: {integrity: sha512-0Q60zDuMNBjJ+Oktudh3hH6Lxf5nAudjvVOMx4wY7i5FhoA1jq/Msu14eep7xHcnnwwRbQzm/rG0Eoyphv2JJQ==, tarball: https://stremio.github.io/stremio-core/stremio-core-web/feat/subtitle-auto-sync/stremio-stremio-core-web-0.68.0.tgz}
+    resolution: {integrity: sha512-XG0DsO2rsp2lrS7HbbDf/CP5eaTMXRtbGpBpO2uSK5EobkViQ30vUHJhT+TARxLyxm74uu7BMjMbHU3AIC+IZQ==, tarball: https://stremio.github.io/stremio-core/stremio-core-web/feat/subtitle-auto-sync/stremio-stremio-core-web-0.68.0.tgz}
     version: 0.68.0
 
   '@stremio/stremio-icons@5.18.0':
