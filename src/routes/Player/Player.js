@@ -1126,6 +1126,7 @@ const Player = () => {
                 muted={video.state.muted}
                 playbackSpeed={video.state.playbackSpeed}
                 subtitlesTracks={allSubtitleTracks}
+                subtitlesLoading={subtitlesMenuProps.autoSync?.state === 'syncing'}
                 audioTracks={video.state.audioTracks}
                 metaItem={player.metaItem}
                 nextVideo={isEpg ? null : player.nextVideo}
