@@ -48,21 +48,6 @@
                     text-overflow: ellipsis;
                 }
 
-                .best-badge {
-                    flex: none;
-                    display: flex;
-                    align-items: center;
-                    height: 1.3rem;
-                    padding: 0 0.4rem;
-                    margin-left: 0.5rem;
-                    border-radius: 0.4rem;
-                    background-color: color-mix(in srgb, var(--foreground-color-primary) 10%, transparent);
-                    font-size: 0.8rem;
-                    font-weight: 600;
-                    line-height: 1;
-                    color: var(--foreground-color-primary);
-                }
-
                 .icon {
                     flex: none;
                     width: 0.5rem;
@@ -107,41 +92,6 @@
             margin: 0 1.5rem 1rem;
         }
 
-        .live-sync-button {
-            display: flex;
-            flex: 1 1 8rem;
-            flex-direction: row;
-            justify-content: center;
-            align-items: center;
-            gap: 0.5rem;
-            min-width: 0;
-            min-height: 2.5rem;
-            border-radius: 2rem;
-            border: var(--focus-outline-size) solid var(--accent-background-color);
-            background-color: transparent;
-            color: var(--foreground-color-primary);
-            padding: 0.5rem 1rem;
-            font-weight: 600;
-            transition: background-color 0.1s ease-out;
-
-            &:hover {
-                background-color: var(--surface-background-color);
-            }
-
-            .live-sync-icon {
-                flex: none;
-                width: 1.2rem;
-                height: 1.2rem;
-                fill: currentColor;
-            }
-
-            .live-sync-label {
-                overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-            }
-        }
-
         .settings-list {
             overflow-y: scroll;
         }
@@ -149,5 +99,116 @@
         .stepper {
             padding: 0 1.5rem 1rem;
         }
+    }
+}
+
+.best-badge {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 1.3rem;
+    padding: 0 0.4rem;
+    margin-left: 0.5rem;
+    border-radius: 0.4rem;
+    background-color: color-mix(in srgb, var(--foreground-color-primary) 10%, transparent);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--foreground-color-primary);
+}
+
+.live-sync-button {
+    display: flex;
+    flex: 1 1 8rem;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 2.5rem;
+    border-radius: 2rem;
+    border: var(--focus-outline-size) solid var(--accent-background-color);
+    background-color: transparent;
+    color: var(--foreground-color-primary);
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    transition: background-color 0.1s ease-out;
+
+    &:hover {
+        background-color: var(--surface-background-color);
+    }
+
+    .live-sync-icon {
+        flex: none;
+        width: 1.2rem;
+        height: 1.2rem;
+        fill: currentColor;
+    }
+
+    .live-sync-label {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}
+
+.subtitles-menu-compact {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+
+    .languages-chips {
+        flex: none;
+        display: flex;
+        gap: 1rem;
+        padding: 0 1.5rem;
+
+        .best-badge {
+            margin-left: 0.75rem;
+        }
+    }
+
+    .sync-row {
+        flex: none;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.75rem;
+        margin-top: 1rem;
+        padding: 0 1.5rem;
+
+        .auto-sync, .live-sync-button {
+            flex: 1 1 0;
+            min-height: 3.5rem;
+        }
+
+        .stepper {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    .variants-list {
+        flex: 1;
+        min-height: 0;
+        margin-top: 0.75rem;
+        padding: 0 1rem;
+        overflow-y: auto;
+        mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    .no-variants-label {
+        flex: 1;
+        margin-top: 0.75rem;
+        padding: 0 1.5rem;
+        font-weight: 500;
+        color: var(--foreground-color-primary);
+    }
+
+    .steppers {
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        padding: 0.75rem 1.5rem 0;
     }
 }

@@ -30,18 +30,19 @@ const ICONS: Partial<Record<AutoSyncState, string>> = {
 };
 
 type Props = AutoSyncMenuProps & {
+    className?: string,
     success: boolean,
 };
 
 const ENABLED_STATES: AutoSyncState[] = ['idle', 'other-language', 'error'];
 
-const AutoSync = ({ state, language, success, onClick }: Props) => {
+const AutoSync = ({ className, state, language, success, onClick }: Props) => {
     const { t } = useTranslation();
     const icon = ICONS[state];
 
     return (
         <Button
-            className={classNames(styles['auto-sync-button'], styles[state], { [styles['success']]: success })}
+            className={classNames(className, styles['auto-sync-button'], styles[state], { [styles['success']]: success })}
             title={t('PLAYER_SUBTITLES_AUTO_SYNC')}
             disabled={!ENABLED_STATES.includes(state)}
             aria-busy={state === 'syncing'}
