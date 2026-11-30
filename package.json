@@ -26,7 +26,7 @@
         "@dnd-kit/utilities": "^3.2.2",
         "@sentry/browser": "8.42.0",
         "@stremio/stremio-colors": "5.2.0",
-        "@stremio/stremio-core-web": "0.68.0",
+        "@stremio/stremio-core-web": "https://stremio.github.io/stremio-core/stremio-core-web/feat/subtitle-auto-sync/stremio-stremio-core-web-0.68.0.tgz",
         "@stremio/stremio-icons": "5.18.0",
         "@stremio/stremio-video": "0.1.1",
         "@stremio/themes": "2.0.2",
