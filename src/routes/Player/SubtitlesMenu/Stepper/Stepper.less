@@ -10,9 +10,22 @@
     }
 
     .header {
+        display: flex;
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
         margin-bottom: 0.5rem;
         color: var(--foreground-color-primary);
-        opacity: 0.6;
+
+        .label {
+            opacity: 0.6;
+        }
+
+        .header-value {
+            flex: none;
+            font-weight: 500;
+        }
     }
 
     .content {
@@ -35,6 +48,77 @@
                 width: 100%;
                 height: 100%;
                 color: var(--foreground-color-primary);
+            }
+        }
+
+        .slider {
+            position: relative;
+            flex: 1;
+            align-self: stretch;
+            margin: 0 0.5rem;
+            direction: ltr;
+
+            &:global(.disabled) {
+                pointer-events: none;
+            }
+
+            .track, .segment {
+                position: absolute;
+                top: 50%;
+                height: 0.3rem;
+                transform: translateY(-50%);
+                overflow: hidden;
+
+                &::before {
+                    content: '';
+                    position: absolute;
+                    inset: 0;
+                    background-color: var(--foreground-color-primary);
+                    opacity: 0.2;
+                }
+            }
+
+            .track {
+                left: 0;
+                right: 0;
+                border-radius: 0.15rem;
+            }
+
+            .segment {
+                border-radius: 0.1rem;
+            }
+
+            .track-fill, .segment-fill {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                background-color: var(--accent-background-color);
+            }
+
+            .thumb {
+                position: absolute;
+                top: 50%;
+                width: 1rem;
+                height: 1rem;
+                border-radius: 100%;
+                transform: translate(-50%, -50%);
+                background-color: var(--foreground-color-primary);
+                pointer-events: none;
+            }
+
+            .input {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                opacity: 0;
+                cursor: pointer;
+            }
+
+            &:focus-within .thumb {
+                outline: var(--focus-outline-size) solid var(--accent-background-color);
+                outline-offset: 0.15rem;
             }
         }
 

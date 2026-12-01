@@ -10,7 +10,34 @@ const styles = require('./styles');
 const { t } = require('i18next');
 const { default: Stepper } = require('./Stepper');
 const { default: SubtitleVariant } = require('./SubtitleVariant');
-const { snapSubtitleDelay, SUBTITLES_DELAY_STEP_MS } = require('../subtitleDelay');
+const {
+    getSubtitleDelaySegments,
+    positionToSubtitleDelay,
+    snapSubtitleDelay,
+    subtitleDelayToPosition,
+    SUBTITLES_DELAY_SLIDER_MAX_MS,
+    SUBTITLES_DELAY_STEP_MS,
+} = require('../subtitleDelay');
+
+// Delay values in the stepper are in seconds.
+const SUBTITLES_DELAY_SCALE = {
+    toPosition: (seconds) => subtitleDelayToPosition(seconds * 1000),
+    fromPosition: (position) => positionToSubtitleDelay(position) / 1000,
+    segments: getSubtitleDelaySegments(),
+    centered: true,
+};
+
+const formatSubtitlesDelay = (seconds) => {
+    const magnitude = Math.abs(seconds);
+    const sign = seconds > 0 ? '+' : seconds < 0 ? '-' : '';
+    if (magnitude < 60) {
+        return `${sign}${magnitude.toFixed(1)}s`;
+    }
+
+    const minutes = Math.floor(magnitude / 60);
+    const rest = Math.round(magnitude - minutes * 60);
+    return `${sign}${minutes}m ${String(rest).padStart(2, '0')}s`;
+};
 
 const ORIGIN_PRIORITIES = [
     'LOCAL',
@@ -226,6 +253,10 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                                 value={props.extraSubtitlesDelay / 1000}
                                 unit={'s'}
                                 step={SUBTITLES_DELAY_STEP_MS / 1000}
+                                min={-SUBTITLES_DELAY_SLIDER_MAX_MS / 1000}
+                                max={SUBTITLES_DELAY_SLIDER_MAX_MS / 1000}
+                                scale={SUBTITLES_DELAY_SCALE}
+                                formatValue={formatSubtitlesDelay}
                                 disabled={props.extraSubtitlesDelay === null}
                                 onChange={onSubtitlesDelayChanged}
                             />
