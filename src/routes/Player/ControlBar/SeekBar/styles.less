@@ -138,6 +138,30 @@
     background-color: var(--modal-background-color);
     box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.4);
     pointer-events: none;
+
+    &.with-thumbnail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.3rem 0.3rem 0.4rem;
+        // Keep the picture inside the window near the ends of the bar.
+        margin-left: clamp(calc(7.5rem - var(--tooltip-x)), 0px, calc(100vw - 7.5rem - var(--tooltip-x)));
+
+        .thumbnail {
+            display: block;
+            width: 14rem;
+            max-height: 10rem;
+            object-fit: contain;
+            border-radius: calc(var(--border-radius) - 0.2rem);
+            background-color: #000;
+
+            // The picture of the previous spot, until the new one arrives.
+            &.stale {
+                opacity: 0.45;
+            }
+        }
+    }
 }
 
 @media (hover: none) {

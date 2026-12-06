@@ -15,7 +15,11 @@ const styles = require('./styles');
 
 const formatLiveDelay = (delay) => `−${formatTime(Math.max(0, delay)).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
 
-const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering }) => {
+// Wait for the pointer to rest before asking the server for a picture.
+const THUMBNAIL_DELAY_MS = 120;
+const THUMBNAILS_KEPT = 150;
+
+const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, getThumbnailURL }) => {
     const { t } = useTranslation();
     const minimum = live && seekable ? liveTiming.start : 0;
     const maximum = live ? seekable ? liveTiming.end : 100 : duration;
@@ -24,6 +28,34 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
     const sliderRef = React.useRef(null);
     const [seekTime, setSeekTime] = React.useState(null);
     const [hover, setHover] = React.useState(null);
+    const thumbnailURL = hover !== null && !live && typeof getThumbnailURL === 'function' ? getThumbnailURL(hover.time) : null;
+    const [thumbnail, setThumbnail] = React.useState(null);
+    const thumbnails = React.useRef(new Map());
+    const wantedThumbnail = React.useRef(null);
+    React.useEffect(() => {
+        wantedThumbnail.current = thumbnailURL;
+        if (thumbnailURL === null) {
+            setThumbnail(null);
+            return;
+        }
+        if (thumbnails.current.has(thumbnailURL)) {
+            setThumbnail(thumbnailURL);
+            return;
+        }
+        const timeout = setTimeout(() => {
+            const image = new Image();
+            image.onload = () => {
+                // Loaded pictures are kept, so going back over them is instant.
+                thumbnails.current.set(thumbnailURL, image);
+                if (thumbnails.current.size > THUMBNAILS_KEPT) {
+                    thumbnails.current.delete(thumbnails.current.keys().next().value);
+                }
+                if (wantedThumbnail.current === thumbnailURL) setThumbnail(thumbnailURL);
+            };
+            image.src = thumbnailURL;
+        }, THUMBNAIL_DELAY_MS);
+        return () => clearTimeout(timeout);
+    }, [thumbnailURL]);
     const displayedTime = seekTime !== null ? seekTime : time;
     const behindLive = live && seekable && Number.isFinite(displayedTime) && maximum - displayedTime > liveTiming.tolerance;
     const currentTime = live && !behindLive ? maximum : displayedTime;
@@ -114,7 +146,8 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                 {
                     hover !== null && seekTime === null && !disabled ?
                         ReactDOM.createPortal(
-                            <div className={styles['seek-tooltip']} style={{ left: `${hover.x}px`, top: `${hover.y}px` }}>
+                            <div className={classnames(styles['seek-tooltip'], { [styles['with-thumbnail']]: thumbnail !== null })} style={{ 'left': `${hover.x}px`, 'top': `${hover.y}px`, '--tooltip-x': `${hover.x}px` }}>
+                                {thumbnail !== null ? <img className={classnames(styles['thumbnail'], { [styles['stale']]: thumbnail !== thumbnailURL })} src={thumbnail} alt={''} /> : null}
                                 {live ? maximum - hover.time <= liveTiming.tolerance ? t('PLAYER_LIVE') : formatLiveDelay(maximum - hover.time) : formatTime(hover.time)}
                             </div>,
                             document.body
@@ -151,7 +184,8 @@ SeekBar.propTypes = {
     liveTiming: PropTypes.shape({ start: PropTypes.number, end: PropTypes.number, tolerance: PropTypes.number }),
     seekable: PropTypes.bool,
     paused: PropTypes.bool,
-    buffering: PropTypes.bool
+    buffering: PropTypes.bool,
+    getThumbnailURL: PropTypes.func
 };
 
 module.exports = SeekBar;
