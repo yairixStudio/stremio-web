@@ -302,6 +302,24 @@ const fetchSpeechEnvelope = async (playlistURL: string, from: number, to: number
     return { start, step: ENVELOPE_STEP_MS, values };
 };
 
+// A playable piece of the audio track between two video times (ms).
+const fetchAudioClip = async (playlistURL: string, from: number, to: number, signal?: AbortSignal) => {
+    const playlist = await fetchPlaylist(playlistURL, signal);
+    const segments = inRange(playlist, from, to);
+    if (playlist.init === null || segments.length === 0) return null;
+    const parts = [await fetchBytes(playlist.init, signal)];
+    for (const segment of segments) {
+        parts.push(await retry(() => fetchBytes(segment.url, signal)));
+    }
+    const bytes = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
+    let offset = 0;
+    parts.forEach((part) => {
+        bytes.set(part, offset);
+        offset += part.length;
+    });
+    return { start: segments[0].start, end: segments[segments.length - 1].end, bytes };
+};
+
 export type { MediaSession };
 
-export { fetchReferenceCues, fetchSpeechEnvelope, openMediaSession };
+export { fetchAudioClip, fetchReferenceCues, fetchSpeechEnvelope, openMediaSession };

@@ -170,6 +170,12 @@ const findCandidateRank = (
     return candidates.findIndex((candidate) => candidateMatchesTrack(candidate, source, track));
 };
 
+// The language, label and origin of a track, for the sync journal.
+const describeTrack = (track: unknown) => {
+    const { lang, label, origin } = (track ?? {}) as { lang?: string, label?: string, origin?: string };
+    return track ? [lang, label, origin].filter(Boolean).join(' | ') : null;
+};
+
 const useSubtitles = ({
     player,
     video,
@@ -362,6 +368,8 @@ const useSubtitles = ({
     const autoSync = useSubtitlesAutoSync({
         serverURL: streamingServerURL,
         stream: video.state.stream,
+        title: (player as { title?: string | null }).title ?? null,
+        trackLabel: describeTrack(video.state.extraSubtitlesTracks.find((track: { id: string }) => track.id === video.state.selectedExtraSubtitlesTrackId)),
         trackId: video.state.selectedExtraSubtitlesTrackId,
         cues: video.state.extraSubtitlesPreview,
         time: video.state.time,

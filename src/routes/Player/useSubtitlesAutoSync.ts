@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { align, toEnvelope } from './SubtitlesMenu/SyncMode/align';
 import type { Envelope, Interval } from './SubtitlesMenu/SyncMode/align';
-import { fetchReferenceCues, fetchSpeechEnvelope, openMediaSession } from './SubtitlesMenu/SyncMode/media';
+import { fetchAudioClip, fetchReferenceCues, fetchSpeechEnvelope, openMediaSession } from './SubtitlesMenu/SyncMode/media';
+import journal, { packUnit } from './syncJournal';
 import type { MediaSession } from './SubtitlesMenu/SyncMode/media';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -20,6 +21,9 @@ type AutoSyncMethod = 'subtitles' | 'audio' | null;
 type Args = {
     serverURL: string | null,
     stream: unknown | null,
+    // For the sync journal.
+    title: string | null,
+    trackLabel: string | null,
     // The selected subtitles track: another track starts from scratch.
     trackId: string | null,
     cues: Interval[],
@@ -39,6 +43,22 @@ const ANCHORED_SEARCH_MS = 10 * 1000;
 const MIN_CORRECTION_MS = 40;
 const MAX_MISSES = 3;
 const MAX_ERRORS = 3;
+// Corrections by the user that follow each other within this time are one correction: the last one counts.
+const CORRECTION_SETTLE_MS = 8 * 1000;
+const EVIDENCE_AROUND_MS = 60 * 1000;
+const CLIP_AROUND_MS = 10 * 1000;
+
+// What is playing, without the addresses and keys a stream URL may carry.
+const describeStream = (stream: unknown) => {
+    const { url, infoHash, fileIdx } = (stream ?? {}) as { url?: string, infoHash?: string, fileIdx?: number };
+    let file: string | null = null;
+    try {
+        file = typeof url === 'string' ? decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '') : null;
+    } catch (_error) {
+        file = null;
+    }
+    return { infoHash: infoHash ?? null, fileIdx: fileIdx ?? null, file };
+};
 
 const readEnabled = () => {
     try {
@@ -48,13 +68,13 @@ const readEnabled = () => {
     }
 };
 
-const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, active, onDelayChanged }: Args) => {
+const useSubtitlesAutoSync = ({ serverURL, stream, title, trackLabel, trackId, cues, time, delay, active, onDelayChanged }: Args) => {
     const [enabled, setEnabledState] = useState(readEnabled);
     const [state, setState] = useState<AutoSyncState>('off');
     const [method, setMethod] = useState<AutoSyncMethod>(null);
 
-    const latest = useRef({ cues, time, delay, active, onDelayChanged });
-    latest.current = { cues, time, delay, active, onDelayChanged };
+    const latest = useRef({ cues, time, delay, active, enabled, onDelayChanged });
+    latest.current = { cues, time, delay, active, enabled, onDelayChanged };
 
     const session = useRef<Promise<MediaSession> | null>(null);
     const run = useRef({ id: 0, busy: false, bucket: -1, trusted: null as number | null, misses: 0, errors: 0, applied: null as number | null, pending: false, bias: 0, manual: null as number | null, anchored: false });
@@ -71,6 +91,14 @@ const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, a
         } catch (_error) {
             // The choice is only kept for this session.
         }
+    }, []);
+
+    // The server reads a media track in order, so only one reader at a time.
+    const lock = useRef<Promise<unknown>>(Promise.resolve());
+    const exclusive = useCallback(<T>(task: () => Promise<T>): Promise<T> => {
+        const result = lock.current.then(task, task);
+        lock.current = result.catch(() => null);
+        return result;
     }, []);
 
     const closeSession = useCallback(() => {
@@ -110,24 +138,89 @@ const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, a
         }
     }, [enabled, reset]);
 
+    // The material around a correction by the user, for studying later why it was needed.
+    const collectEvidence = useCallback((correction: { time: number, before: number, after: number, attempts: object[] }) => {
+        const from = Math.max(0, correction.time - EVIDENCE_AROUND_MS);
+        const to = correction.time + EVIDENCE_AROUND_MS;
+        const targetCues = latest.current.cues
+            .filter((cue) => cue.endTime + correction.after > from && cue.startTime + correction.after < to)
+            .map((cue) => ({ s: cue.startTime, e: cue.endTime, t: (cue as { text?: string }).text ?? '' }));
+        exclusive(async () => {
+            const evidence: Record<string, unknown> = { ...correction, from, to, cues: targetCues };
+            const opened = await getSession();
+            if (opened.subtitles !== null) {
+                evidence.reference = (await fetchReferenceCues(opened.subtitles, from, to)).map((cue) => [cue.startTime, cue.endTime]);
+            }
+            if (opened.audio !== null) {
+                const envelope = await fetchSpeechEnvelope(opened.audio, from, to);
+                if (envelope !== null) evidence.envelope = { start: envelope.start, step: envelope.step, values: packUnit(envelope.values) };
+                const clip = await fetchAudioClip(opened.audio, Math.max(0, correction.time - CLIP_AROUND_MS), correction.time + CLIP_AROUND_MS);
+                if (clip !== null) {
+                    const file = `clip-${Math.round(correction.time / 1000)}s-${Date.now()}.mp4`;
+                    journal.audio(file, clip.bytes);
+                    evidence.audio = { file, start: clip.start, end: clip.end };
+                }
+            }
+            return evidence;
+        }).then((evidence) => journal.event('correction', evidence))
+            .catch((error) => journal.event('correction', { ...correction, cues: targetCues, evidenceError: String(error) }));
+    }, [exclusive, getSession]);
+
     // A delay that auto sync did not set is a correction by the user: auto sync goes on from it,
     // and keeps the difference between what it found and what the user chose.
+    const lastDelay = useRef<number | null>(null);
+    const burst = useRef<{ before: number, attempts: object[], timer: ReturnType<typeof setTimeout> } | null>(null);
     useEffect(() => {
         const current = run.current;
+        const previous = lastDelay.current;
+        lastDelay.current = delay;
         if (current.pending) {
             if (delay === current.applied) current.pending = false;
             return;
         }
-        if (!enabled || delay === null) return;
-        if (current.applied === null) {
-            current.applied = delay;
-        } else if (delay !== current.applied) {
+        if (delay === null) return;
+        if (enabled && current.applied === null) current.applied = delay;
+        if (previous === null || delay === previous || !latest.current.active) return;
+
+        const now = latest.current.time ?? 0;
+        journal.event('manual', { time: now, from: previous, to: delay, auto: enabled });
+        // Several tries in a row are one correction, and its last value is the one that counts.
+        if (burst.current !== null) clearTimeout(burst.current.timer);
+        const before = burst.current?.before ?? previous;
+        const attempts = [...(burst.current?.attempts ?? []), { time: now, delay }];
+        burst.current = {
+            before,
+            attempts,
+            timer: setTimeout(() => {
+                burst.current = null;
+                collectEvidence({ time: latest.current.time ?? now, before, after: delay, attempts });
+            }, CORRECTION_SETTLE_MS),
+        };
+
+        if (enabled) {
             current.applied = delay;
             current.manual = delay;
             // Look at this part of the video again, around the delay the user chose.
             current.bucket = -1;
         }
-    }, [delay, enabled]);
+    }, [delay, enabled, collectEvidence]);
+
+    useEffect(() => {
+        journal.begin(title, { stream: describeStream(stream) });
+        return () => {
+            if (burst.current !== null) clearTimeout(burst.current.timer);
+            burst.current = null;
+        };
+    }, [stream]);
+
+    useEffect(() => {
+        lastDelay.current = null;
+        if (trackId !== null) journal.event('track', { time: latest.current.time, trackId, label: trackLabel, delay: latest.current.delay });
+    }, [trackId]);
+
+    useEffect(() => {
+        journal.event('auto', { time: latest.current.time, enabled, delay: latest.current.delay });
+    }, [enabled]);
 
     const second = time === null ? null : Math.floor(time / 1000);
     useEffect(() => {
@@ -144,7 +237,7 @@ const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, a
         const from = Math.max(0, bucket * BUCKET_MS - (wide ? 45000 : 10000));
         const to = bucket * BUCKET_MS + (wide ? 90000 : 50000);
 
-        (async () => {
+        exclusive(async () => {
             const opened = await getSession();
             let reference: Envelope | null = null;
             let used: AutoSyncMethod = null;
@@ -172,6 +265,7 @@ const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, a
             }
             setMethod(used);
             if (reference === null) {
+                journal.event('analysis', { time: latest.current.time, from, to, method: used, wide, manual, found: null, reason: 'nothing to compare' });
                 setState(run.current.trusted === null ? 'unsure' : 'synced');
                 return;
             }
@@ -182,6 +276,11 @@ const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, a
             const range = !wide ? NARROW_SEARCH_MS : run.current.anchored ? ANCHORED_SEARCH_MS : WIDE_SEARCH_MS;
             const result = align(targetCues, reference, range, center);
             const threshold = (used === 'subtitles' ? 0.2 : 0.3) * (wide ? 1 : 0.5);
+            journal.event('analysis', {
+                time: latest.current.time, from, to, method: used, wide, manual, center, range,
+                found: result?.delay ?? null, confidence: result?.confidence ?? null, threshold,
+                delayBefore: currentDelay, bias: run.current.bias, trusted: run.current.trusted,
+            });
             if (manual !== null) {
                 // The user's delay stays. What auto sync would have chosen near it tells how far off it is.
                 if (run.current.manual === manual) run.current.manual = null;
@@ -213,9 +312,10 @@ const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, a
                 run.current.applied = currentDelay;
             }
             setState('synced');
-        })().catch((error) => {
+        }).catch((error) => {
             if (run.current.id !== id) return;
             console.warn('Subtitles auto sync failed', error);
+            journal.event('error', { time: latest.current.time, message: String(error) });
             run.current.errors += 1;
             run.current.bucket = bucket;
             closeSession();
@@ -226,10 +326,10 @@ const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, a
     }, [enabled, active, second, delay, getSession, closeSession]);
 
     // Speech loudness of a part of the video, for drawing it.
-    const loadWaveform = useCallback(async (from: number, to: number) => {
+    const loadWaveform = useCallback((from: number, to: number) => exclusive(async () => {
         const opened = await getSession();
         return opened.audio === null ? null : fetchSpeechEnvelope(opened.audio, from, to);
-    }, [getSession]);
+    }), [getSession, exclusive]);
 
     return { enabled, state: enabled ? state : 'off' as AutoSyncState, method, bias, setEnabled, loadWaveform };
 };
