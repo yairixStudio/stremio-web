@@ -124,9 +124,10 @@ html:not(.active-slider-within) {
             max-height: calc(100% - 13rem - var(--safe-area-inset-bottom));
             max-width: calc(100% - 4rem - var(--safe-area-inset-left) - var(--safe-area-inset-right));
             border-radius: var(--border-radius);
-            background-color: var(--modal-background-color);
+            // See-through, so the menu does not hide the video behind it.
+            background-color: color-mix(in srgb, var(--modal-background-color) 65%, transparent);
             box-shadow: 0 0 2.7rem var(--drop-shadow-color);
-            backdrop-filter: blur(15px);
+            backdrop-filter: blur(20px) saturate(1.2);
             overflow: auto;
         }
 
