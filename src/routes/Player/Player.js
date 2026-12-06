@@ -224,6 +224,7 @@ const Player = () => {
         closeButtonsMenu,
         openLiveSyncMenu,
         openSyncMode,
+        streamingServerURL: streamingServer.baseUrl ? streamingServer.selected.transportUrl : null,
     });
 
     const playingOnExternalDevice = React.useRef(false);

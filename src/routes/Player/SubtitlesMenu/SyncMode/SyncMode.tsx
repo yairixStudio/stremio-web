@@ -15,13 +15,18 @@ import {
     formatSyncDelay,
     getLoopWindow,
 } from './syncMath';
-import getFallback from './strings';
+import type { Envelope } from './align';
+import getFallback, { getAutoSyncStatusKey } from './strings';
 import styles from './SyncMode.less';
 
 // Do not seek again while the previous loop seek is still landing.
 const SEEK_COOLDOWN_MS = 1500;
 
 // Key caps are the same in every language.
+const WAVEFORM_BARS = 160;
+
+type AutoSyncInfo = { enabled: boolean, state: string, method: string | null };
+
 const KEY_LABELS = { nudge: '↑ ↓', line: '← →', confirm: 'Enter' };
 
 type Props = {
@@ -31,13 +36,16 @@ type Props = {
     delay: number,
     paused: boolean | null,
     playbackSpeed: number | null,
+    autoSync: AutoSyncInfo,
+    onAutoSyncChanged: (enabled: boolean) => void,
+    loadWaveform: (from: number, to: number) => Promise<Envelope | null>,
     onDelayChanged: (value: number) => void,
     onSeek: (time: number) => void,
     onPlay: () => void,
     onClose: () => void,
 };
 
-const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles, videoTime, delay, paused, playbackSpeed, onDelayChanged, onSeek, onPlay, onClose }: Props, ref) => {
+const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles, videoTime, delay, paused, playbackSpeed, autoSync, onAutoSyncChanged, loadWaveform, onDelayChanged, onSeek, onPlay, onClose }: Props, ref) => {
     const { t, i18n } = useTranslation();
     const label = useCallback((key: string) => {
         return t(key, { defaultValue: getFallback(key, i18n.language) });
@@ -56,9 +64,10 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
     const selectedCue = selectedIndex === -1 ? null : subtitles[selectedIndex];
 
     const originalDelay = useRef(delay);
+    const originalAutoSync = useRef(autoSync.enabled);
     const confirmed = useRef(false);
-    const latest = useRef({ delay, onDelayChanged, onClose });
-    latest.current = { delay, onDelayChanged, onClose };
+    const latest = useRef({ delay, autoSync: autoSync.enabled, onDelayChanged, onAutoSyncChanged, onClose });
+    latest.current = { delay, autoSync: autoSync.enabled, onDelayChanged, onAutoSyncChanged, onClose };
 
     // Loop: play the same clip again and again.
     const lastSeekAt = useRef(0);
@@ -74,12 +83,44 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
         if (paused) onPlay();
     }, []);
 
+    // The speech loudness of the loop, drawn behind the lines.
+    const [waveform, setWaveform] = useState<number[]>([]);
+    useEffect(() => {
+        let mounted = true;
+        loadWaveform(loop.start, loop.end).then((envelope) => {
+            if (!mounted || envelope === null) return;
+            const bars = [];
+            for (let bar = 0; bar < WAVEFORM_BARS; bar++) {
+                const from = Math.floor((loop.start + (bar / WAVEFORM_BARS) * loopLength - envelope.start) / envelope.step);
+                const to = Math.floor((loop.start + ((bar + 1) / WAVEFORM_BARS) * loopLength - envelope.start) / envelope.step);
+                let peak = 0;
+                for (let index = Math.max(0, from); index < Math.min(envelope.values.length, to); index++) {
+                    peak = Math.max(peak, envelope.values[index]);
+                }
+                bars.push(peak);
+            }
+            setWaveform(bars);
+        }).catch(() => null);
+        return () => {
+            mounted = false;
+        };
+    }, [loadWaveform, loop, loopLength]);
+
+    const toggleAutoSync = useCallback(() => {
+        onAutoSyncChanged(!autoSync.enabled);
+    }, [onAutoSyncChanged, autoSync.enabled]);
+
     // Leaving without confirming restores the delay the user came with.
     useEffect(() => {
         return () => {
-            if (!confirmed.current && latest.current.delay !== originalDelay.current) {
-                latest.current.onDelayChanged(originalDelay.current);
+            if (confirmed.current) return;
+            // Auto sync that was on keeps looking after the delay by itself.
+            if (originalAutoSync.current) {
+                if (!latest.current.autoSync) latest.current.onAutoSyncChanged(true);
+                return;
             }
+            if (latest.current.autoSync) latest.current.onAutoSyncChanged(false);
+            if (latest.current.delay !== originalDelay.current) latest.current.onDelayChanged(originalDelay.current);
         };
     }, []);
 
@@ -208,6 +249,9 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
                         <Icon className={styles['icon']} name={'add'} />
                     </Button>
                 </div>
+                <Button className={classNames(styles['auto-button'], { [styles['active']]: autoSync.enabled })} title={autoSync.enabled ? label(getAutoSyncStatusKey(autoSync.state, autoSync.method)) : undefined} onClick={toggleAutoSync}>
+                    {label('SUBTITLES_AUTO_SYNC')}
+                </Button>
                 <Button className={styles['confirm-button']} onClick={confirm}>{label('SUBTITLES_SYNC_MODE_CONFIRM')}</Button>
                 <Button className={styles['round-button']} title={label('SUBTITLES_SYNC_MODE_CANCEL')} onClick={cancel}>
                     <Icon className={styles['icon']} name={'close'} />
@@ -224,6 +268,16 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
                     onPointerCancel={onPointerUp}
                 >
                     {
+                        waveform.length > 0 ?
+                            <div className={styles['waveform']}>
+                                {waveform.map((value, index) => (
+                                    <div key={index} className={styles['bar']} style={{ height: `${Math.max(4, Math.round(value * 100))}%` }} />
+                                ))}
+                            </div>
+                            :
+                            null
+                    }
+                    {
                         blocks.map((block) => (
                             <div
                                 key={block.key}
@@ -237,6 +291,12 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
                     }
                     <div ref={playheadRef} className={styles['playhead']} />
                 </div>
+                {
+                    autoSync.enabled ?
+                        <div className={styles['auto-status']}>{label(getAutoSyncStatusKey(autoSync.state, autoSync.method))}</div>
+                        :
+                        null
+                }
                 <div className={styles['hints']}>
                     <div className={styles['hint']}><kbd>{label('SUBTITLES_SYNC_MODE_SPACE')}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_TAP')}</div>
                     <div className={styles['hint']}><kbd>{KEY_LABELS.nudge}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_NUDGE')}</div>

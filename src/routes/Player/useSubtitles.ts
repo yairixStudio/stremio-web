@@ -10,6 +10,7 @@ import {
     SUBTITLES_DELAY_REPEAT_INTERVAL_MS,
     SUBTITLES_DELAY_STEP_MS,
 } from './subtitleDelay';
+import useSubtitlesAutoSync from './useSubtitlesAutoSync';
 
 const withFallbackLabels = (tracks?: SubtitleTrack[] | null): SubtitleTrack[] => {
     if (!Array.isArray(tracks)) {
@@ -181,6 +182,7 @@ const useSubtitles = ({
     closeButtonsMenu,
     openLiveSyncMenu,
     openSyncMode,
+    streamingServerURL,
 }: UseSubtitlesArgs): UseSubtitlesResult => {
     const { t } = useTranslation();
     const { setSubtitlesTrack, setExtraSubtitlesTrack, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset } = video;
@@ -356,6 +358,21 @@ const useSubtitles = ({
         closeButtonsMenu();
         openLiveSyncMenu();
     }, [closeButtonsMenu, closeSubtitlesMenu, openLiveSyncMenu]);
+
+    const autoSync = useSubtitlesAutoSync({
+        serverURL: streamingServerURL,
+        stream: video.state.stream,
+        cues: video.state.extraSubtitlesPreview,
+        time: video.state.time,
+        delay: video.state.extraSubtitlesDelay,
+        active: typeof video.state.selectedExtraSubtitlesTrackId === 'string' && video.state.extraSubtitlesPreview.length > 0,
+        onDelayChanged: changeDelay,
+    });
+    const autoSyncInfo = useMemo(() => ({
+        enabled: autoSync.enabled,
+        state: autoSync.state,
+        method: autoSync.method,
+    }), [autoSync.enabled, autoSync.state, autoSync.method]);
 
     const openSyncModeFromMenu = useCallback(() => {
         closeSubtitlesMenu();
@@ -617,8 +634,12 @@ const useSubtitles = ({
         onExtraSubtitlesSizeChanged: changeSize,
         onOpenLiveSync: openLiveSync,
         onOpenSyncMode: openSyncModeFromMenu,
+        autoSync: autoSyncInfo,
+        onAutoSyncChanged: autoSync.setEnabled,
     }), [
         openSyncModeFromMenu,
+        autoSyncInfo,
+        autoSync.setEnabled,
         changeDelay,
         changeOffset,
         changeSize,
@@ -657,8 +678,14 @@ const useSubtitles = ({
         paused: video.state.paused,
         playbackSpeed: video.state.playbackSpeed,
         onSeek: video.setTime,
+        autoSync: autoSyncInfo,
+        onAutoSyncChanged: autoSync.setEnabled,
+        loadWaveform: autoSync.loadWaveform,
     }), [
         liveSyncMenuProps,
+        autoSyncInfo,
+        autoSync.setEnabled,
+        autoSync.loadWaveform,
         video.setTime,
         video.state.paused,
         video.state.playbackSpeed,

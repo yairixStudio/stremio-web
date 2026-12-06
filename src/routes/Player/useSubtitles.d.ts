@@ -75,6 +75,7 @@ type UseSubtitlesArgs = {
     closeButtonsMenu: () => void,
     openLiveSyncMenu: () => void,
     openSyncMode: () => void,
+    streamingServerURL: string | null,
 };
 
 type SubtitlesMenuProps = {
@@ -100,6 +101,8 @@ type SubtitlesMenuProps = {
     onExtraSubtitlesSizeChanged: (size: number) => void,
     onOpenLiveSync: () => void,
     onOpenSyncMode: () => void,
+    autoSync: AutoSyncInfo,
+    onAutoSyncChanged: (enabled: boolean) => void,
 };
 
 type LiveSyncMenuProps = {
@@ -109,7 +112,16 @@ type LiveSyncMenuProps = {
     onDelayChanged: (delay: number) => void,
 };
 
+type AutoSyncInfo = {
+    enabled: boolean,
+    state: 'off' | 'analysing' | 'synced' | 'unsure' | 'unavailable',
+    method: 'subtitles' | 'audio' | null,
+};
+
 type SyncModeProps = LiveSyncMenuProps & {
+    autoSync: AutoSyncInfo,
+    onAutoSyncChanged: (enabled: boolean) => void,
+    loadWaveform: (from: number, to: number) => Promise<{ start: number, step: number, values: Float32Array } | null>,
     paused: boolean | null,
     playbackSpeed: number | null,
     onSeek: (time: number) => void,

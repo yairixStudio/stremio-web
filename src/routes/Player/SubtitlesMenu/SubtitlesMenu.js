@@ -8,7 +8,7 @@ const { SUBTITLES_SIZES, DEFAULT_SUBTITLES_LANGUAGE, LOCAL_SUBTITLES_LANGUAGE } 
 const { Button } = require('stremio/components');
 const styles = require('./styles');
 const { t } = require('i18next');
-const { default: getSyncModeFallback } = require('./SyncMode/strings');
+const { default: getSyncModeFallback, getAutoSyncStatusKey } = require('./SyncMode/strings');
 const { default: Stepper } = require('./Stepper');
 const { default: SubtitleVariant } = require('./SubtitleVariant');
 const {
@@ -145,6 +145,12 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             }
         }
     }, [props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected]);
+    const syncLabel = React.useCallback((key) => {
+        return t(key, { defaultValue: getSyncModeFallback(key, props.interfaceLanguage) });
+    }, [props.interfaceLanguage]);
+    const onAutoSyncToggle = React.useCallback(() => {
+        props.onAutoSyncChanged(!props.autoSync.enabled);
+    }, [props.onAutoSyncChanged, props.autoSync.enabled]);
     const onSubtitlesDelayChanged = React.useCallback((value) => {
         if (typeof props.selectedExtraSubtitlesTrackId === 'string') {
             if (props.extraSubtitlesDelay !== null && !isNaN(props.extraSubtitlesDelay)) {
@@ -264,9 +270,22 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                     }
                     {
                         typeof props.selectedExtraSubtitlesTrackId === 'string' && props.hasExtraSubtitlesPreview ?
-                            <Button className={classnames(styles['button-container'], styles['sync-mode-button'])} onClick={props.onOpenSyncMode}>
-                                {t('SUBTITLES_SYNC_MODE_OPEN', { defaultValue: getSyncModeFallback('SUBTITLES_SYNC_MODE_OPEN', props.interfaceLanguage) })}
-                            </Button>
+                            <div className={styles['sync-container']}>
+                                <div className={styles['sync-buttons']}>
+                                    <Button className={classnames(styles['button-container'], styles['sync-mode-button'], { [styles['active']]: props.autoSync.enabled })} onClick={onAutoSyncToggle}>
+                                        {syncLabel('SUBTITLES_AUTO_SYNC')}
+                                    </Button>
+                                    <Button className={classnames(styles['button-container'], styles['sync-mode-button'])} onClick={props.onOpenSyncMode}>
+                                        {syncLabel('SUBTITLES_SYNC_MODE_OPEN')}
+                                    </Button>
+                                </div>
+                                {
+                                    props.autoSync.enabled ?
+                                        <div className={styles['sync-status']}>{syncLabel(getAutoSyncStatusKey(props.autoSync.state, props.autoSync.method))}</div>
+                                        :
+                                        null
+                                }
+                            </div>
                             :
                             null
                     }
@@ -339,6 +358,8 @@ SubtitlesMenu.propTypes = {
     onExtraSubtitlesSizeChanged: PropTypes.func,
     onOpenLiveSync: PropTypes.func,
     onOpenSyncMode: PropTypes.func,
+    autoSync: PropTypes.object,
+    onAutoSyncChanged: PropTypes.func,
 };
 
 module.exports = SubtitlesMenu;

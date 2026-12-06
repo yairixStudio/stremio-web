@@ -16,6 +16,13 @@ const STRINGS: Record<string, Record<string, string>> = {
         SUBTITLES_SYNC_MODE_KEY_CONFIRM: 'Confirm',
         SUBTITLES_SYNC_MODE_HINT: 'The clip loops. You can also drag the line.',
         SUBTITLES_SYNC_MODE_SPACE: 'Space',
+        SUBTITLES_AUTO_SYNC: 'Auto sync',
+        SUBTITLES_AUTO_SYNC_OFF: 'Off',
+        SUBTITLES_AUTO_SYNC_ANALYSING: 'Analysing…',
+        SUBTITLES_AUTO_SYNC_SYNCED_SUBTITLES: 'On, by the embedded subtitles',
+        SUBTITLES_AUTO_SYNC_SYNCED_AUDIO: 'On, by the speech',
+        SUBTITLES_AUTO_SYNC_UNSURE: 'No clear match yet, still trying',
+        SUBTITLES_AUTO_SYNC_UNAVAILABLE: 'Not available for this video',
     },
     he: {
         SUBTITLES_SYNC_MODE: 'מצב סנכרון',
@@ -31,6 +38,13 @@ const STRINGS: Record<string, Record<string, string>> = {
         SUBTITLES_SYNC_MODE_KEY_CONFIRM: 'אישור',
         SUBTITLES_SYNC_MODE_HINT: 'הקטע מתנגן בלופ. אפשר גם לגרור את השורה.',
         SUBTITLES_SYNC_MODE_SPACE: 'רווח',
+        SUBTITLES_AUTO_SYNC: 'סנכרון אוטומטי',
+        SUBTITLES_AUTO_SYNC_OFF: 'כבוי',
+        SUBTITLES_AUTO_SYNC_ANALYSING: 'מנתח…',
+        SUBTITLES_AUTO_SYNC_SYNCED_SUBTITLES: 'פועל, לפי הכתוביות המוטמעות',
+        SUBTITLES_AUTO_SYNC_SYNCED_AUDIO: 'פועל, לפי הדיבור',
+        SUBTITLES_AUTO_SYNC_UNSURE: 'אין עדיין התאמה ברורה, ממשיך לנסות',
+        SUBTITLES_AUTO_SYNC_UNAVAILABLE: 'לא זמין לסרטון הזה',
     },
 };
 
@@ -38,5 +52,13 @@ const getFallback = (key: string, language: string | undefined) => {
     const short = (language ?? 'en').slice(0, 2).toLowerCase();
     return STRINGS[short]?.[key] ?? STRINGS.en[key] ?? key;
 };
+
+// Translation key that describes what auto sync is doing now.
+const getAutoSyncStatusKey = (state: string, method: string | null) => {
+    if (state === 'synced') return method === 'audio' ? 'SUBTITLES_AUTO_SYNC_SYNCED_AUDIO' : 'SUBTITLES_AUTO_SYNC_SYNCED_SUBTITLES';
+    return `SUBTITLES_AUTO_SYNC_${state.toUpperCase()}`;
+};
+
+export { getAutoSyncStatusKey };
 
 export default getFallback;
