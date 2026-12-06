@@ -180,6 +180,7 @@ const useSubtitles = ({
     toggleSubtitlesMenu,
     closeButtonsMenu,
     openLiveSyncMenu,
+    openSyncMode,
 }: UseSubtitlesArgs): UseSubtitlesResult => {
     const { t } = useTranslation();
     const { setSubtitlesTrack, setExtraSubtitlesTrack, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset } = video;
@@ -355,6 +356,12 @@ const useSubtitles = ({
         closeButtonsMenu();
         openLiveSyncMenu();
     }, [closeButtonsMenu, closeSubtitlesMenu, openLiveSyncMenu]);
+
+    const openSyncModeFromMenu = useCallback(() => {
+        closeSubtitlesMenu();
+        closeButtonsMenu();
+        openSyncMode();
+    }, [closeButtonsMenu, closeSubtitlesMenu, openSyncMode]);
 
     const onSubtitlesDrop = useCallback((file: File, buffer: ArrayBuffer) => {
         videoRef.current.addLocalSubtitles(file.name, buffer);
@@ -609,7 +616,9 @@ const useSubtitles = ({
         onExtraSubtitlesDelayChanged: changeDelay,
         onExtraSubtitlesSizeChanged: changeSize,
         onOpenLiveSync: openLiveSync,
+        onOpenSyncMode: openSyncModeFromMenu,
     }), [
+        openSyncModeFromMenu,
         changeDelay,
         changeOffset,
         changeSize,
@@ -643,6 +652,18 @@ const useSubtitles = ({
         video.state.time,
     ]);
 
+    const syncModeProps = useMemo(() => ({
+        ...liveSyncMenuProps,
+        paused: video.state.paused,
+        playbackSpeed: video.state.playbackSpeed,
+        onSeek: video.setTime,
+    }), [
+        liveSyncMenuProps,
+        video.setTime,
+        video.state.paused,
+        video.state.playbackSpeed,
+    ]);
+
     return {
         streamSubtitles,
         allSubtitleTracks: allTracks,
@@ -650,6 +671,7 @@ const useSubtitles = ({
         selectedExtraSubtitleTrackId: video.state.selectedExtraSubtitlesTrackId,
         subtitlesMenuProps: menuProps,
         liveSyncMenuProps,
+        syncModeProps,
     };
 };
 

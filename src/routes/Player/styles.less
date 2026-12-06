@@ -19,6 +19,13 @@ html:not(.active-slider-within) {
     }
 }
 
+.player-container.sync-mode-open {
+    .nav-bar-layer, .control-bar-layer, .side-drawer-button-layer {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
 .player-container {
     position: relative;
     z-index: 0;

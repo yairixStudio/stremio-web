@@ -26,6 +26,7 @@ const OptionsMenu = require('./OptionsMenu');
 const { default: CastDevicesMenu } = require('./CastDevicesMenu');
 const SubtitlesMenu = require('./SubtitlesMenu');
 const { default: LiveSyncSubtitlesModal } = require('./SubtitlesMenu/LiveSync/LiveSync');
+const { default: SubtitlesSyncMode } = require('./SubtitlesMenu/SyncMode/SyncMode');
 const { default: AudioMenu } = require('./AudioMenu');
 const SpeedMenu = require('./SpeedMenu');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
@@ -111,6 +112,7 @@ const Player = () => {
     const [optionsMenuOpen, , closeOptionsMenu, toggleOptionsMenu] = useBinaryState(false);
     const [subtitlesMenuOpen, , closeSubtitlesMenu, toggleSubtitlesMenu] = useBinaryState(false);
     const [liveSyncMenuOpen, openLiveSyncMenu, closeLiveSyncMenu] = useBinaryState(false);
+    const [syncModeOpen, openSyncMode, closeSyncMode] = useBinaryState(false);
     const [audioMenuOpen, , closeAudioMenu, toggleAudioMenu] = useBinaryState(false);
     const [speedMenuOpen, , closeSpeedMenu, toggleSpeedMenu] = useBinaryState(false);
     const [statisticsMenuOpen, openStatisticsMenu, closeStatisticsMenu, toggleStatisticsMenu] = useBinaryState(false);
@@ -146,13 +148,14 @@ const Player = () => {
     const [buttonsMenuOpen, , closeButtonsMenu, toggleButtonsMenu] = useBinaryState(false);
 
     const menusOpen = React.useMemo(() => {
-        return optionsMenuOpen || subtitlesMenuOpen || liveSyncMenuOpen || audioMenuOpen || speedMenuOpen || statisticsMenuOpen || castDevicesMenuOpen || sideDrawerOpen || buttonsMenuOpen || nextVideoPopupOpen;
-    }, [optionsMenuOpen, subtitlesMenuOpen, liveSyncMenuOpen, audioMenuOpen, speedMenuOpen, statisticsMenuOpen, castDevicesMenuOpen, sideDrawerOpen, buttonsMenuOpen, nextVideoPopupOpen]);
+        return optionsMenuOpen || subtitlesMenuOpen || liveSyncMenuOpen || syncModeOpen || audioMenuOpen || speedMenuOpen || statisticsMenuOpen || castDevicesMenuOpen || sideDrawerOpen || buttonsMenuOpen || nextVideoPopupOpen;
+    }, [optionsMenuOpen, subtitlesMenuOpen, liveSyncMenuOpen, syncModeOpen, audioMenuOpen, speedMenuOpen, statisticsMenuOpen, castDevicesMenuOpen, sideDrawerOpen, buttonsMenuOpen, nextVideoPopupOpen]);
 
     const closeMenus = React.useCallback(() => {
         closeOptionsMenu();
         closeSubtitlesMenu();
         closeLiveSyncMenu();
+        closeSyncMode();
         closeAudioMenu();
         closeSpeedMenu();
         closeStatisticsMenu();
@@ -208,6 +211,7 @@ const Player = () => {
         selectedExtraSubtitleTrackId,
         subtitlesMenuProps,
         liveSyncMenuProps,
+        syncModeProps,
     } = useSubtitles({
         player,
         video,
@@ -219,6 +223,7 @@ const Player = () => {
         toggleSubtitlesMenu,
         closeButtonsMenu,
         openLiveSyncMenu,
+        openSyncMode,
     });
 
     const playingOnExternalDevice = React.useRef(false);
@@ -371,7 +376,10 @@ const Player = () => {
         const updateSubtitlesOffsetMinimum = () => {
             const videoHeight = videoContainerElement.getBoundingClientRect().height;
             const controlBarHeight = overlayHidden ? 0 : controlBarElement.getBoundingClientRect().height;
-            const offsetMinimum = videoHeight > 0 ? Math.ceil(controlBarHeight / videoHeight * 100) : 0;
+            // The sync mode strip replaces the control bar at the bottom, and is taller.
+            const syncStripElement = syncModeOpen ? document.querySelector('[data-subtitles-sync-strip]') : null;
+            const syncStripHeight = syncStripElement ? window.innerHeight - syncStripElement.getBoundingClientRect().top : 0;
+            const offsetMinimum = videoHeight > 0 ? Math.ceil(Math.max(controlBarHeight, syncStripHeight) / videoHeight * 100) : 0;
             video.setSubtitlesOffsetMinimum(offsetMinimum);
         };
 
@@ -386,7 +394,7 @@ const Player = () => {
         resizeObserver.observe(videoContainerElement);
         resizeObserver.observe(controlBarElement);
         return () => resizeObserver.disconnect();
-    }, [overlayHidden, video.state.manifest, video.setSubtitlesOffsetMinimum]);
+    }, [overlayHidden, syncModeOpen, video.state.manifest, video.setSubtitlesOffsetMinimum]);
 
     const onPlaybackSpeedChanged = React.useCallback((speed) => {
         video.setPlaybackSpeed(speed);
@@ -1042,7 +1050,7 @@ const Player = () => {
     }, []);
 
     return (
-        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden })}
+        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden, [styles['sync-mode-open']]: syncModeOpen })}
             onMouseDown={onContainerMouseDown}
             onMouseMove={onContainerMouseMove}
             onMouseOver={onContainerMouseMove}
@@ -1256,6 +1264,13 @@ const Player = () => {
                 <LiveSyncSubtitlesModal
                     {...liveSyncMenuProps}
                     onClose={closeLiveSyncMenu}
+                />
+            </Transition>
+            <Transition when={syncModeOpen} name={'fade'}>
+                <SubtitlesSyncMode
+                    {...syncModeProps}
+                    onPlay={onPlayRequested}
+                    onClose={closeSyncMode}
                 />
             </Transition>
         </div>

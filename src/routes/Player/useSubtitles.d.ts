@@ -26,6 +26,8 @@ type RawSubtitle = {
 type VideoSubtitleState = {
     stream: unknown | null,
     time: number | null,
+    paused: boolean | null,
+    playbackSpeed: number | null,
     subtitlesTracks: SubtitleTrack[],
     selectedSubtitlesTrackId: string | null,
     subtitlesOffset: number | null,
@@ -52,6 +54,7 @@ type VideoController = {
     setSubtitlesTrack: (id: string | null) => void,
     setExtraSubtitlesTrack: (id: string | null) => void,
     setSubtitlesDelay: (delay: number) => void,
+    setTime: (time: number) => void,
     setSubtitlesSize: (size: number) => void,
     setSubtitlesOffset: (offset: number) => void,
     setSubtitlesTextColor: (color: string) => void,
@@ -71,6 +74,7 @@ type UseSubtitlesArgs = {
     toggleSubtitlesMenu: () => void,
     closeButtonsMenu: () => void,
     openLiveSyncMenu: () => void,
+    openSyncMode: () => void,
 };
 
 type SubtitlesMenuProps = {
@@ -95,6 +99,7 @@ type SubtitlesMenuProps = {
     onExtraSubtitlesDelayChanged: (delay: number) => void,
     onExtraSubtitlesSizeChanged: (size: number) => void,
     onOpenLiveSync: () => void,
+    onOpenSyncMode: () => void,
 };
 
 type LiveSyncMenuProps = {
@@ -104,6 +109,12 @@ type LiveSyncMenuProps = {
     onDelayChanged: (delay: number) => void,
 };
 
+type SyncModeProps = LiveSyncMenuProps & {
+    paused: boolean | null,
+    playbackSpeed: number | null,
+    onSeek: (time: number) => void,
+};
+
 type UseSubtitlesResult = {
     streamSubtitles: SubtitleTrack[],
     allSubtitleTracks: SubtitleTrack[],
@@ -111,4 +122,5 @@ type UseSubtitlesResult = {
     selectedExtraSubtitleTrackId: string | null,
     subtitlesMenuProps: SubtitlesMenuProps,
     liveSyncMenuProps: LiveSyncMenuProps,
+    syncModeProps: SyncModeProps,
 };

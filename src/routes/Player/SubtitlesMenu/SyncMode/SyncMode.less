@@ -1,0 +1,189 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.sync-mode {
+    z-index: 99;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    color: var(--foreground-color-primary);
+
+    .status, .strip {
+        position: absolute;
+        pointer-events: all;
+        border-radius: var(--border-radius);
+        background-color: var(--modal-background-color);
+        box-shadow: var(--outer-glow);
+    }
+
+    .status {
+        top: calc(1.5rem + var(--safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.75rem;
+        max-width: calc(100% - 2rem);
+        padding: 0.4rem 0.5rem;
+        padding-inline-start: 1rem;
+        border-radius: 2rem;
+        white-space: nowrap;
+
+        .dot {
+            flex: none;
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 100%;
+            background-color: var(--accent-background-color);
+        }
+
+        .title {
+            font-weight: 500;
+        }
+
+        .delay {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 0.25rem;
+            direction: ltr;
+            border-radius: 2rem;
+            background-color: var(--surface-background-color);
+
+            .delay-value {
+                min-width: 4.5rem;
+                text-align: center;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+            }
+        }
+
+        .round-button {
+            flex: none;
+            width: 2.25rem;
+            height: 2.25rem;
+            padding: 0.65rem;
+            border-radius: 100%;
+            background-color: var(--surface-background-color);
+
+            .icon {
+                display: block;
+                width: 100%;
+                height: 100%;
+                color: var(--foreground-color-primary);
+            }
+        }
+
+        .confirm-button {
+            flex: none;
+            display: flex;
+            align-items: center;
+            height: 2.25rem;
+            padding: 0 1.25rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            background-color: var(--accent-background-color);
+            color: var(--accent-foreground-color);
+        }
+    }
+
+    .strip {
+        left: calc(1rem + var(--safe-area-inset-left));
+        right: calc(1rem + var(--safe-area-inset-right));
+        bottom: calc(1rem + var(--safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding: 0.75rem;
+
+        .timeline {
+            position: relative;
+            height: 2.75rem;
+            direction: ltr;
+            border-radius: 0.5rem;
+            background-color: var(--surface-background-color);
+            overflow: hidden;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+
+            &:active {
+                cursor: grabbing;
+            }
+
+            .cue {
+                position: absolute;
+                top: 0.5rem;
+                bottom: 0.5rem;
+                padding: 0 0.5rem;
+                border-radius: 0.3rem;
+                line-height: 1.75rem;
+                font-size: 0.85rem;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                color: var(--foreground-color-primary);
+                background-color: color-mix(in srgb, var(--foreground-color-primary) 18%, transparent);
+
+                &.selected {
+                    font-weight: 700;
+                    color: var(--accent-foreground-color);
+                    background-color: var(--accent-background-color);
+                }
+            }
+
+            .playhead {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                margin-left: -1px;
+                background-color: var(--foreground-color-primary);
+                pointer-events: none;
+            }
+        }
+
+        .hints {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem 1.25rem;
+            font-size: 0.85rem;
+
+            .hint {
+                display: flex;
+                align-items: center;
+                gap: 0.4rem;
+                opacity: 0.8;
+
+                kbd {
+                    padding: 0.1rem 0.4rem;
+                    border-radius: 0.25rem;
+                    font-family: inherit;
+                    font-weight: 700;
+                    background-color: var(--surface-background-color);
+                }
+            }
+
+            .note {
+                margin-inline-start: auto;
+                opacity: 0.6;
+            }
+        }
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .sync-mode {
+        .status .title, .strip .hints .hint {
+            display: none;
+        }
+    }
+}

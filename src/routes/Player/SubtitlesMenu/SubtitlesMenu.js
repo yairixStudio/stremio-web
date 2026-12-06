@@ -8,6 +8,7 @@ const { SUBTITLES_SIZES, DEFAULT_SUBTITLES_LANGUAGE, LOCAL_SUBTITLES_LANGUAGE } 
 const { Button } = require('stremio/components');
 const styles = require('./styles');
 const { t } = require('i18next');
+const { default: getSyncModeFallback } = require('./SyncMode/strings');
 const { default: Stepper } = require('./Stepper');
 const { default: SubtitleVariant } = require('./SubtitleVariant');
 const {
@@ -261,6 +262,14 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                                 onChange={onSubtitlesDelayChanged}
                             />
                     }
+                    {
+                        typeof props.selectedExtraSubtitlesTrackId === 'string' && props.hasExtraSubtitlesPreview ?
+                            <Button className={classnames(styles['button-container'], styles['sync-mode-button'])} onClick={props.onOpenSyncMode}>
+                                {t('SUBTITLES_SYNC_MODE_OPEN', { defaultValue: getSyncModeFallback('SUBTITLES_SYNC_MODE_OPEN', props.interfaceLanguage) })}
+                            </Button>
+                            :
+                            null
+                    }
                     <Stepper
                         className={styles['stepper']}
                         label={'SIZE'}
@@ -329,6 +338,7 @@ SubtitlesMenu.propTypes = {
     onExtraSubtitlesDelayChanged: PropTypes.func,
     onExtraSubtitlesSizeChanged: PropTypes.func,
     onOpenLiveSync: PropTypes.func,
+    onOpenSyncMode: PropTypes.func,
 };
 
 module.exports = SubtitlesMenu;
