@@ -27,6 +27,7 @@ const { default: CastDevicesMenu } = require('./CastDevicesMenu');
 const SubtitlesMenu = require('./SubtitlesMenu');
 const { default: LiveSyncSubtitlesModal } = require('./SubtitlesMenu/LiveSync/LiveSync');
 const { default: SubtitlesSyncMode } = require('./SubtitlesMenu/SyncMode/SyncMode');
+const { default: useSeekThumbnails } = require('./useSeekThumbnails');
 const { default: AudioMenu } = require('./AudioMenu');
 const SpeedMenu = require('./SpeedMenu');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
@@ -226,6 +227,12 @@ const Player = () => {
         openSyncMode,
         streamingServerURL: streamingServer.baseUrl ? streamingServer.selected.transportUrl : null,
     });
+
+    const getSeekThumbnailURL = useSeekThumbnails(
+        streamingServer.baseUrl ? streamingServer.selected.transportUrl : null,
+        video.state.stream,
+        !livePlayback,
+    );
 
     const playingOnExternalDevice = React.useRef(false);
     const skipIntroPopupDismissed = React.useRef(false);
@@ -1169,6 +1176,7 @@ const Player = () => {
                 live={livePlayback}
                 liveTiming={video.state.live}
                 seekable={canSeek}
+                getThumbnailURL={getSeekThumbnailURL}
                 buffering={video.state.buffering || !video.state.loaded}
                 onVideoScaleChanged={onVideoScaleChanged}
                 onToggleStatisticsMenu={toggleStatisticsMenu}

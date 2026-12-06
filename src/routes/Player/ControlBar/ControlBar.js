@@ -54,6 +54,7 @@ const ControlBar = React.forwardRef(({
     liveTiming,
     seekable,
     buffering,
+    getThumbnailURL,
     onVideoScaleChanged,
     onToggleStatisticsMenu,
     buttonsMenuOpen,
@@ -153,6 +154,7 @@ const ControlBar = React.forwardRef(({
                 onPlayRequested={onPlayRequested}
                 seekable={seekable}
                 buffering={buffering}
+                getThumbnailURL={getThumbnailURL}
             />
             <div className={styles['control-bar-buttons-container']}>
                 <Button className={classnames(styles['control-bar-button'], { 'disabled': typeof paused !== 'boolean' })} title={paused ? t('PLAYER_PLAY') : t('PLAYER_PAUSE')} tabIndex={-1} onMouseDown={onPlayPauseButtonMouseDown} onClick={onPlayPauseButtonClick}>
@@ -234,6 +236,7 @@ const ControlBar = React.forwardRef(({
 
 ControlBar.propTypes = {
     className: PropTypes.string,
+    getThumbnailURL: PropTypes.func,
     paused: PropTypes.bool,
     time: PropTypes.number,
     duration: PropTypes.number,
