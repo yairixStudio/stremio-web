@@ -193,7 +193,7 @@ const useSubtitlesAutoSync = ({ serverURL, stream, title, trackLabel, trackId, c
             attempts,
             timer: setTimeout(() => {
                 burst.current = null;
-                collectEvidence({ time: latest.current.time ?? now, before, after: delay, attempts });
+                collectEvidence({ time: now, before, after: delay, attempts });
             }, CORRECTION_SETTLE_MS),
         };
 
@@ -206,7 +206,7 @@ const useSubtitlesAutoSync = ({ serverURL, stream, title, trackLabel, trackId, c
     }, [delay, enabled, collectEvidence]);
 
     useEffect(() => {
-        journal.begin(title, { stream: describeStream(stream) });
+        if (stream) journal.begin(title, { stream: describeStream(stream) });
         return () => {
             if (burst.current !== null) clearTimeout(burst.current.timer);
             burst.current = null;
