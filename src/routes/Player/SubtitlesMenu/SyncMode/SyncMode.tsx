@@ -21,6 +21,9 @@ import styles from './SyncMode.less';
 // Do not seek again while the previous loop seek is still landing.
 const SEEK_COOLDOWN_MS = 1500;
 
+// Key caps are the same in every language.
+const KEY_LABELS = { nudge: '↑ ↓', line: '← →', confirm: 'Enter' };
+
 type Props = {
     className?: string,
     subtitles: RawSubtitle[],
@@ -236,9 +239,9 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
                 </div>
                 <div className={styles['hints']}>
                     <div className={styles['hint']}><kbd>{label('SUBTITLES_SYNC_MODE_SPACE')}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_TAP')}</div>
-                    <div className={styles['hint']}><kbd>{'↑ ↓'}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_NUDGE')}</div>
-                    <div className={styles['hint']}><kbd>{'← →'}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_LINE')}</div>
-                    <div className={styles['hint']}><kbd>{'Enter'}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_CONFIRM')}</div>
+                    <div className={styles['hint']}><kbd>{KEY_LABELS.nudge}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_NUDGE')}</div>
+                    <div className={styles['hint']}><kbd>{KEY_LABELS.line}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_LINE')}</div>
+                    <div className={styles['hint']}><kbd>{KEY_LABELS.confirm}</kbd>{label('SUBTITLES_SYNC_MODE_KEY_CONFIRM')}</div>
                     <div className={styles['note']}>{label('SUBTITLES_SYNC_MODE_HINT')}</div>
                 </div>
             </div>
