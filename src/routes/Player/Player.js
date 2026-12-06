@@ -226,6 +226,8 @@ const Player = () => {
         openLiveSyncMenu,
         openSyncMode,
         streamingServerURL: streamingServer.baseUrl ? streamingServer.selected.transportUrl : null,
+        // In a browser the player may need the server's transcoder itself, and the server runs one at a time.
+        autoSyncSupported: platform.shell.active || window.localStorage.getItem('subtitlesAutoSyncAnywhere') === '1',
     });
 
     const getSeekThumbnailURL = useSeekThumbnails(

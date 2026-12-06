@@ -24,6 +24,7 @@ const STRINGS: Record<string, Record<string, string>> = {
         SUBTITLES_AUTO_SYNC_UNSURE: 'No clear match yet, still trying',
         SUBTITLES_AUTO_SYNC_UNAVAILABLE: 'Not available for this video',
         SUBTITLES_AUTO_SYNC_BIAS: 'your correction',
+        SUBTITLES_AUTO_SYNC_RATE: 'subtitles speed',
     },
     he: {
         SUBTITLES_SYNC_MODE: 'מצב סנכרון',
@@ -47,6 +48,7 @@ const STRINGS: Record<string, Record<string, string>> = {
         SUBTITLES_AUTO_SYNC_UNSURE: 'אין עדיין התאמה ברורה, ממשיך לנסות',
         SUBTITLES_AUTO_SYNC_UNAVAILABLE: 'לא זמין לסרטון הזה',
         SUBTITLES_AUTO_SYNC_BIAS: 'התיקון שלך',
+        SUBTITLES_AUTO_SYNC_RATE: 'מהירות הכתוביות',
     },
 };
 
@@ -62,8 +64,10 @@ const getAutoSyncStatusKey = (state: string, method: string | null) => {
 };
 
 // The status of auto sync as a sentence, with the user's own correction when there is one.
-const describeAutoSync = (autoSync: { state: string, method: string | null, bias?: number }, label: (key: string) => string) => {
-    const status = label(getAutoSyncStatusKey(autoSync.state, autoSync.method));
+const describeAutoSync = (autoSync: { state: string, method: string | null, bias?: number, rate?: number }, label: (key: string) => string) => {
+    const rate = autoSync.rate ?? 1;
+    const speed = autoSync.state === 'synced' && rate !== 1 ? ` · ${label('SUBTITLES_AUTO_SYNC_RATE')} ×${(1 / rate).toFixed(3)}` : '';
+    const status = label(getAutoSyncStatusKey(autoSync.state, autoSync.method)) + speed;
     const bias = autoSync.bias ?? 0;
     if (autoSync.state !== 'synced' || Math.abs(bias) < 20) return status;
     return `${status} · ${label('SUBTITLES_AUTO_SYNC_BIAS')} ${bias > 0 ? '+' : '-'}${(Math.abs(bias) / 1000).toFixed(2)}s`;

@@ -189,6 +189,7 @@ const useSubtitles = ({
     openLiveSyncMenu,
     openSyncMode,
     streamingServerURL,
+    autoSyncSupported,
 }: UseSubtitlesArgs): UseSubtitlesResult => {
     const { t } = useTranslation();
     const { setSubtitlesTrack, setExtraSubtitlesTrack, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset } = video;
@@ -368,6 +369,7 @@ const useSubtitles = ({
     const autoSync = useSubtitlesAutoSync({
         serverURL: streamingServerURL,
         stream: video.state.stream,
+        supported: autoSyncSupported,
         title: (player as { title?: string | null }).title ?? null,
         trackLabel: describeTrack(video.state.extraSubtitlesTracks.find((track: { id: string }) => track.id === video.state.selectedExtraSubtitlesTrackId)),
         trackId: video.state.selectedExtraSubtitlesTrackId,
@@ -376,13 +378,15 @@ const useSubtitles = ({
         delay: video.state.extraSubtitlesDelay,
         active: typeof video.state.selectedExtraSubtitlesTrackId === 'string' && video.state.extraSubtitlesPreview.length > 0,
         onDelayChanged: changeDelay,
+        onDelayAdjusted: setSubtitlesDelay,
     });
     const autoSyncInfo = useMemo(() => ({
         enabled: autoSync.enabled,
         state: autoSync.state,
         method: autoSync.method,
         bias: autoSync.bias,
-    }), [autoSync.enabled, autoSync.state, autoSync.method, autoSync.bias]);
+        rate: autoSync.rate,
+    }), [autoSync.enabled, autoSync.state, autoSync.method, autoSync.bias, autoSync.rate]);
 
     const openSyncModeFromMenu = useCallback(() => {
         closeSubtitlesMenu();

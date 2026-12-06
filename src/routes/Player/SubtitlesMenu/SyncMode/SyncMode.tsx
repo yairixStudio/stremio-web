@@ -25,7 +25,7 @@ const SEEK_COOLDOWN_MS = 1500;
 // Key caps are the same in every language.
 const WAVEFORM_BARS = 160;
 
-type AutoSyncInfo = { enabled: boolean, state: string, method: string | null, bias?: number };
+type AutoSyncInfo = { enabled: boolean, state: string, method: string | null, bias?: number, rate?: number };
 
 const KEY_LABELS = { nudge: '↑ ↓', line: '← →', confirm: 'Enter' };
 

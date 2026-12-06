@@ -16,6 +16,8 @@ type Alignment = {
     delay: number,
     // 0..1, how much the best delay stands out from the other candidates.
     confidence: number,
+    // How much louder the reference is inside the cues than outside them, at the best delay.
+    score: number,
 };
 
 const STEP_MS = 20;
@@ -94,9 +96,26 @@ const align = (cues: Interval[], reference: Envelope, maxDelay = MAX_DELAY_MS, c
     return {
         delay: base + (best - steps) * STEP_MS,
         confidence: Math.max(0, Math.min(1, 1 - runnerUp / scores[best])),
+        score: scores[best],
     };
 };
 
 export type { Alignment, Envelope, Interval };
 
-export { align, toEnvelope };
+// Subtitles made for a video that runs at another frame rate play at another speed.
+// These are the speeds of the subtitles, relative to the video, that this gives.
+const SUBTITLES_RATES = [1, 25 / 23.976, 23.976 / 25, 25 / 24, 24 / 25, 24 / 23.976, 23.976 / 24];
+
+// Cues as they are shown when the subtitles run `rate` times slower than the video.
+const scaleCues = (cues: Interval[], rate: number): Interval[] => {
+    return rate === 1 ? cues : cues.map(({ startTime, endTime }) => ({ startTime: startTime * rate, endTime: endTime * rate }));
+};
+
+// With a rate, a cue at subtitles time `s` is shown at video time `s * rate + offset`.
+// The player only knows a delay, so the delay has to change as the video plays:
+const delayAt = (offset: number, rate: number, time: number) => (time - offset) * (1 - 1 / rate) + offset;
+
+// The opposite: the offset that gives this delay at this video time.
+const offsetFor = (delay: number, rate: number, time: number) => (delay - time * (1 - 1 / rate)) * rate;
+
+export { SUBTITLES_RATES, align, delayAt, offsetFor, scaleCues, toEnvelope };

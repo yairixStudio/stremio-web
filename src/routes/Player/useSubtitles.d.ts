@@ -76,6 +76,7 @@ type UseSubtitlesArgs = {
     openLiveSyncMenu: () => void,
     openSyncMode: () => void,
     streamingServerURL: string | null,
+    autoSyncSupported: boolean,
 };
 
 type SubtitlesMenuProps = {
@@ -118,6 +119,8 @@ type AutoSyncInfo = {
     method: 'subtitles' | 'audio' | null,
     // The user's own correction (ms) that is added to what auto sync finds.
     bias: number,
+    // How much slower than the video the subtitles run (1 = the same speed).
+    rate: number,
 };
 
 type SyncModeProps = LiveSyncMenuProps & {
