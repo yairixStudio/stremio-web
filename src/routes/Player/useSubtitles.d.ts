@@ -116,6 +116,8 @@ type AutoSyncInfo = {
     enabled: boolean,
     state: 'off' | 'analysing' | 'synced' | 'unsure' | 'unavailable',
     method: 'subtitles' | 'audio' | null,
+    // The user's own correction (ms) that is added to what auto sync finds.
+    bias: number,
 };
 
 type SyncModeProps = LiveSyncMenuProps & {

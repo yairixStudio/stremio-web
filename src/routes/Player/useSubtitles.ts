@@ -362,6 +362,7 @@ const useSubtitles = ({
     const autoSync = useSubtitlesAutoSync({
         serverURL: streamingServerURL,
         stream: video.state.stream,
+        trackId: video.state.selectedExtraSubtitlesTrackId,
         cues: video.state.extraSubtitlesPreview,
         time: video.state.time,
         delay: video.state.extraSubtitlesDelay,
@@ -372,7 +373,8 @@ const useSubtitles = ({
         enabled: autoSync.enabled,
         state: autoSync.state,
         method: autoSync.method,
-    }), [autoSync.enabled, autoSync.state, autoSync.method]);
+        bias: autoSync.bias,
+    }), [autoSync.enabled, autoSync.state, autoSync.method, autoSync.bias]);
 
     const openSyncModeFromMenu = useCallback(() => {
         closeSubtitlesMenu();

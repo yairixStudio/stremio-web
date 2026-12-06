@@ -16,7 +16,7 @@ import {
     getLoopWindow,
 } from './syncMath';
 import type { Envelope } from './align';
-import getFallback, { getAutoSyncStatusKey } from './strings';
+import getFallback, { describeAutoSync } from './strings';
 import styles from './SyncMode.less';
 
 // Do not seek again while the previous loop seek is still landing.
@@ -25,7 +25,7 @@ const SEEK_COOLDOWN_MS = 1500;
 // Key caps are the same in every language.
 const WAVEFORM_BARS = 160;
 
-type AutoSyncInfo = { enabled: boolean, state: string, method: string | null };
+type AutoSyncInfo = { enabled: boolean, state: string, method: string | null, bias?: number };
 
 const KEY_LABELS = { nudge: '↑ ↓', line: '← →', confirm: 'Enter' };
 
@@ -114,12 +114,7 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
     useEffect(() => {
         return () => {
             if (confirmed.current) return;
-            // Auto sync that was on keeps looking after the delay by itself.
-            if (originalAutoSync.current) {
-                if (!latest.current.autoSync) latest.current.onAutoSyncChanged(true);
-                return;
-            }
-            if (latest.current.autoSync) latest.current.onAutoSyncChanged(false);
+            if (latest.current.autoSync !== originalAutoSync.current) latest.current.onAutoSyncChanged(originalAutoSync.current);
             if (latest.current.delay !== originalDelay.current) latest.current.onDelayChanged(originalDelay.current);
         };
     }, []);
@@ -249,7 +244,7 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
                         <Icon className={styles['icon']} name={'add'} />
                     </Button>
                 </div>
-                <Button className={classNames(styles['auto-button'], { [styles['active']]: autoSync.enabled })} title={autoSync.enabled ? label(getAutoSyncStatusKey(autoSync.state, autoSync.method)) : undefined} onClick={toggleAutoSync}>
+                <Button className={classNames(styles['auto-button'], { [styles['active']]: autoSync.enabled })} title={autoSync.enabled ? describeAutoSync(autoSync, label) : undefined} onClick={toggleAutoSync}>
                     {label('SUBTITLES_AUTO_SYNC')}
                 </Button>
                 <Button className={styles['confirm-button']} onClick={confirm}>{label('SUBTITLES_SYNC_MODE_CONFIRM')}</Button>
@@ -293,7 +288,7 @@ const SyncMode = memo(forwardRef<HTMLDivElement, Props>(({ className, subtitles,
                 </div>
                 {
                     autoSync.enabled ?
-                        <div className={styles['auto-status']}>{label(getAutoSyncStatusKey(autoSync.state, autoSync.method))}</div>
+                        <div className={styles['auto-status']}>{describeAutoSync(autoSync, label)}</div>
                         :
                         null
                 }

@@ -20,6 +20,8 @@ type AutoSyncMethod = 'subtitles' | 'audio' | null;
 type Args = {
     serverURL: string | null,
     stream: unknown | null,
+    // The selected subtitles track: another track starts from scratch.
+    trackId: string | null,
     cues: Interval[],
     time: number | null,
     delay: number | null,
@@ -32,6 +34,7 @@ const STORAGE_KEY = 'subtitlesAutoSync';
 const BUCKET_MS = 30 * 1000;
 const WIDE_SEARCH_MS = 60 * 1000;
 const NARROW_SEARCH_MS = 3 * 1000;
+const ANCHORED_SEARCH_MS = 10 * 1000;
 // Smaller corrections are not visible, and would only make the delay jitter.
 const MIN_CORRECTION_MS = 40;
 const MAX_MISSES = 3;
@@ -45,7 +48,7 @@ const readEnabled = () => {
     }
 };
 
-const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, onDelayChanged }: Args) => {
+const useSubtitlesAutoSync = ({ serverURL, stream, trackId, cues, time, delay, active, onDelayChanged }: Args) => {
     const [enabled, setEnabledState] = useState(readEnabled);
     const [state, setState] = useState<AutoSyncState>('off');
     const [method, setMethod] = useState<AutoSyncMethod>(null);
@@ -54,7 +57,12 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
     latest.current = { cues, time, delay, active, onDelayChanged };
 
     const session = useRef<Promise<MediaSession> | null>(null);
-    const run = useRef({ id: 0, busy: false, bucket: -1, trusted: null as number | null, misses: 0, errors: 0, applied: null as number | null, pending: false });
+    const run = useRef({ id: 0, busy: false, bucket: -1, trusted: null as number | null, misses: 0, errors: 0, applied: null as number | null, pending: false, bias: 0, manual: null as number | null, anchored: false });
+    const [bias, setBias] = useState(0);
+    const reset = useCallback(() => {
+        run.current = { id: run.current.id + 1, busy: false, bucket: -1, trusted: null, misses: 0, errors: 0, applied: null, pending: false, bias: 0, manual: null, anchored: false };
+        setBias(0);
+    }, []);
 
     const setEnabled = useCallback((value: boolean) => {
         setEnabledState(value);
@@ -84,31 +92,42 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
 
     // A new video starts from scratch.
     useEffect(() => {
-        run.current = { id: run.current.id + 1, busy: false, bucket: -1, trusted: null, misses: 0, errors: 0, applied: null, pending: false };
+        reset();
         setMethod(null);
         return closeSession;
-    }, [serverURL, stream, closeSession]);
+    }, [serverURL, stream, closeSession, reset]);
+
+    useEffect(() => {
+        reset();
+    }, [trackId, reset]);
 
     useEffect(() => {
         if (!enabled) {
-            run.current = { ...run.current, id: run.current.id + 1, busy: false, bucket: -1, trusted: null, misses: 0, errors: 0, applied: null, pending: false };
+            reset();
             setState('off');
         } else {
             setState((current) => current === 'off' ? 'analysing' : current);
         }
-    }, [enabled]);
+    }, [enabled, reset]);
 
-    // A delay that auto sync did not set means the user took over.
+    // A delay that auto sync did not set is a correction by the user: auto sync goes on from it,
+    // and keeps the difference between what it found and what the user chose.
     useEffect(() => {
         const current = run.current;
         if (current.pending) {
             if (delay === current.applied) current.pending = false;
             return;
         }
-        if (enabled && current.applied !== null && delay !== null && delay !== current.applied) {
-            setEnabled(false);
+        if (!enabled || delay === null) return;
+        if (current.applied === null) {
+            current.applied = delay;
+        } else if (delay !== current.applied) {
+            current.applied = delay;
+            current.manual = delay;
+            // Look at this part of the video again, around the delay the user chose.
+            current.bucket = -1;
         }
-    }, [delay, enabled, setEnabled]);
+    }, [delay, enabled]);
 
     const second = time === null ? null : Math.floor(time / 1000);
     useEffect(() => {
@@ -120,7 +139,8 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
 
         const id = current.id;
         current.busy = true;
-        const wide = current.trusted === null || current.misses >= MAX_MISSES;
+        const manual = current.manual;
+        const wide = manual === null && (current.trusted === null || current.misses >= MAX_MISSES);
         const from = Math.max(0, bucket * BUCKET_MS - (wide ? 45000 : 10000));
         const to = bucket * BUCKET_MS + (wide ? 90000 : 50000);
 
@@ -140,6 +160,11 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
             if (run.current.id !== id) return;
             run.current.errors = 0;
             run.current.bucket = bucket;
+            if (manual === null && run.current.manual !== null) {
+                // The user corrected the delay meanwhile: start over from their delay.
+                run.current.bucket = -1;
+                return;
+            }
             if (used === null) {
                 run.current.errors = MAX_ERRORS;
                 setState('unavailable');
@@ -152,9 +177,26 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
             }
 
             const { cues: targetCues, delay: currentDelay, onDelayChanged: applyDelay } = latest.current;
-            const center = wide ? (currentDelay ?? 0) : (run.current.trusted ?? 0);
-            const result = align(targetCues, reference, wide ? WIDE_SEARCH_MS : NARROW_SEARCH_MS, center);
+            const center = manual !== null ? manual : wide ? (currentDelay ?? 0) - run.current.bias : (run.current.trusted ?? 0);
+            // After a correction by the user, never wander far from it.
+            const range = !wide ? NARROW_SEARCH_MS : run.current.anchored ? ANCHORED_SEARCH_MS : WIDE_SEARCH_MS;
+            const result = align(targetCues, reference, range, center);
             const threshold = (used === 'subtitles' ? 0.2 : 0.3) * (wide ? 1 : 0.5);
+            if (manual !== null) {
+                // The user's delay stays. What auto sync would have chosen near it tells how far off it is.
+                if (run.current.manual === manual) run.current.manual = null;
+                run.current.anchored = true;
+                run.current.misses = 0;
+                if (result !== null && result.confidence >= threshold) {
+                    run.current.bias = manual - result.delay;
+                    run.current.trusted = result.delay;
+                } else {
+                    run.current.trusted = manual - run.current.bias;
+                }
+                setBias(run.current.bias);
+                setState('synced');
+                return;
+            }
             if (result === null || result.confidence < threshold) {
                 run.current.misses += 1;
                 setState('unsure');
@@ -162,10 +204,11 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
             }
             run.current.misses = 0;
             run.current.trusted = result.delay;
-            if (currentDelay === null || Math.abs(result.delay - currentDelay) >= MIN_CORRECTION_MS) {
-                run.current.applied = result.delay;
+            const next = result.delay + run.current.bias;
+            if (currentDelay === null || Math.abs(next - currentDelay) >= MIN_CORRECTION_MS) {
+                run.current.applied = next;
                 run.current.pending = true;
-                applyDelay(result.delay);
+                applyDelay(next);
             } else {
                 run.current.applied = currentDelay;
             }
@@ -180,7 +223,7 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
         }).finally(() => {
             if (run.current.id === id) run.current.busy = false;
         });
-    }, [enabled, active, second, getSession, closeSession]);
+    }, [enabled, active, second, delay, getSession, closeSession]);
 
     // Speech loudness of a part of the video, for drawing it.
     const loadWaveform = useCallback(async (from: number, to: number) => {
@@ -188,7 +231,7 @@ const useSubtitlesAutoSync = ({ serverURL, stream, cues, time, delay, active, on
         return opened.audio === null ? null : fetchSpeechEnvelope(opened.audio, from, to);
     }, [getSession]);
 
-    return { enabled, state: enabled ? state : 'off' as AutoSyncState, method, setEnabled, loadWaveform };
+    return { enabled, state: enabled ? state : 'off' as AutoSyncState, method, bias, setEnabled, loadWaveform };
 };
 
 export type { AutoSyncMethod, AutoSyncState };

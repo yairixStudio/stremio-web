@@ -8,7 +8,7 @@ const { SUBTITLES_SIZES, DEFAULT_SUBTITLES_LANGUAGE, LOCAL_SUBTITLES_LANGUAGE } 
 const { Button } = require('stremio/components');
 const styles = require('./styles');
 const { t } = require('i18next');
-const { default: getSyncModeFallback, getAutoSyncStatusKey } = require('./SyncMode/strings');
+const { default: getSyncModeFallback, describeAutoSync } = require('./SyncMode/strings');
 const { default: Stepper } = require('./Stepper');
 const { default: SubtitleVariant } = require('./SubtitleVariant');
 const {
@@ -281,7 +281,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                                 </div>
                                 {
                                     props.autoSync.enabled ?
-                                        <div className={styles['sync-status']}>{syncLabel(getAutoSyncStatusKey(props.autoSync.state, props.autoSync.method))}</div>
+                                        <div className={styles['sync-status']}>{describeAutoSync(props.autoSync, syncLabel)}</div>
                                         :
                                         null
                                 }
